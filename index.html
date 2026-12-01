@@ -439,6 +439,7 @@ async function cargar(){
     q(sb.from('sugerencias').select('*').order('fecha',{ascending:false})),
   ]);
   Object.assign(S,{socios,naves,huecos,cuotas,pagos,tarifas,campanas,mensajes,comunicados,sugerencias});
+  { const {data}=await sb.from('saldos_favor').select('*'); S.saldos=data||[]; }
   S.tablon = await q(sb.from('tablon_nave').select('*').order('fecha',{ascending:false}));
   [S.boletin, S.boletinLeidos] = await Promise.all([q(sb.from('comunicados_junta').select('*').order('fecha',{ascending:false})), q(sb.from('comunicados_leidos').select('comunicado_id,socio_id'))]);
   await cargarVot();
@@ -593,6 +594,7 @@ function ficha(id){
     <h3>Cuotas</h3><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
       ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe)}${Number(c.descuento)?` <span class="muted">(−${eur(c.descuento)})</span>`:''}</td><td>${estadoTag(c)}${c.motivo_exencion?`<br><span class="muted">${esc(c.motivo_exencion)}</span>`:''}</td><td>${c.estado==='pendiente'?`<div class="flex"><button class="btn small" onclick="pagoManual(${c.id})">Anotar pago</button><button class="btn sec small" onclick="ajustarCuota(${c.id})">Descuento o exención</button></div>`:''}</td></tr>`).join('')}</table>
     <h3>Pagos</h3>${ps.length?`<table><tr><th>Fecha</th><th>Importe</th><th>Método</th><th></th></tr>${ps.map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${eur(p.importe)}</td><td>${p.metodo}${p.notas?`<br><span class="muted" style="font-size:13px">${esc(p.notas)}</span>`:''}</td><td><button class="btn sec small" onclick="corregirPago(${p.id})">Corregir</button></td></tr>`).join('')}</table>`:'<p class="muted">Sin pagos.</p>'}
+    ${saldoFicha(id)}
     <h3>Avisos enviados</h3>${S.mensajes.filter(m=>m.socio_id===id).map(m=>`<p><span class="muted">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'WhatsApp',email:'correo',web:'web'}[m.canal]}${m.por_sms?' + SMS':''} · ${m.leido_en?'leído':'sin leer'}</span><br>${esc(m.asunto)}</p>`).join('')||'<p class="muted">Ninguno.</p>'}
     <h3>Historial</h3>${hist.map(h=>`<p><span class="muted">${fecha(h.fecha)} · ${esc(h.evento)}</span><br>${esc(h.detalle)}</p>`).join('')||'<p class="muted">Sin notas.</p>'}
     <div class="flex"><input id="nuevaNota" class="grow" placeholder="Añadir una nota"><button class="btn small" onclick="nota(${id})">Añadir</button></div>`:''}`;
@@ -1026,7 +1028,7 @@ function ptAviso(f){ // comprobación en vivo de lo que ha escrito la junta
   const ss=ptSocios(f.socios); if(!ss.length||ss.some(s=>s.falta)) return 'Falta el socio.';
   const d=ss.reduce((x,s)=>x+(f.disp?.[s.id]??0),0);
   if(d===0) return 'No tiene cuotas pendientes. Si ya está apuntado, elige «Ya está apuntado o no es una cuota».';
-  return d===f.importe ? '' : `Paga ${eur(f.importe)} y debe ${eur(d)}. ${f.importe<d?'Quedará pendiente lo que falta.':'Sobran '+eur(f.importe-d)+'.'}`;
+  return d===f.importe ? '' : `Paga ${eur(f.importe)} y debe ${eur(d)}. ${f.importe<d?'Quedará pendiente lo que falta.':'Sobran '+eur(f.importe-d)+': quedarán a su favor para la cuota del año siguiente.'}`;
 }
 function vPunteo(){
   const P=S.punteo; if(!P){ ir('campana'); return; }
@@ -1081,11 +1083,13 @@ async function ptConfirmar(){
       await log(s.id,'pago anotado',partes.map(p=>`${p.c.tipo} ${p.c.anio}: ${eur(p.x)} por transferencia (banco, ${fecha(f.fecha)}, pagado por ${f.concepto})`).join('; '));
       await q(sb.from('banco_pagadores').upsert({nombre:nom,socio_id:s.id,veces:((S.ptPag||[]).find(x=>x.nombre===nom&&x.socio_id===s.id)?.veces||0)+1,ultimo:f.fecha},{onConflict:'nombre,socio_id'}));
       const falta=ptDebeTotal(s.id), anio=partes[0].c.anio;
-      const cuerpo=`Hola. Hemos recibido en el banco tu pago de ${eur(suyo)} (${partes.map(p=>p.c.tipo==='anual'?'cuota '+p.c.anio:p.c.tipo+' '+p.c.anio).join(', ')}), con fecha ${fecha(f.fecha)}.\n\n${falta>0?`Te falta por pagar ${eur(falta)}.`:'Ya está todo pagado. ¡Muchas gracias!'}\n\nLa junta del Windsurf Club Sancti Petri`;
+      const cuerpo=`Hola. Hemos recibido en el banco tu pago de ${eur(suyo)} (${partes.map(p=>p.c.tipo==='anual'?'cuota '+p.c.anio:p.c.tipo+' '+p.c.anio).join(', ')}), con fecha ${fecha(f.fecha)}.\n\n${falta>0?`Te falta por pagar ${eur(falta)}.`:'Ya está todo pagado. ¡Muchas gracias!'}${resto>0&&s===ss.filter(x=>!x.falta).at(-1)?`\n\nTe quedan ${eur(resto)} a tu favor para tu próxima cuota.`:''}\n\nLa junta del Windsurf Club Sancti Petri`;
       await q(sb.from('mensajes').insert({socio_id:s.id,anio:S.campanas.some(c=>c.anio===anio)?anio:null,tipo:'pago-'+f.nmov,canal:'web',asunto:falta>0?'Pago recibido (falta una parte)':'Pago recibido. ¡Gracias!',cuerpo}));
       avisar.push(s.id);
     }
-    await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'punteado',socios:ss.map(s=>s.id),nota:resto>0?'Sobran '+eur(resto):null}));
+    if(resto>0){ const sv=ss.filter(s=>!s.falta).at(-1), an=Math.max(...S.cuotas.filter(c=>c.socio_id===sv.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
+      await nuevoSaldo(sv.id,resto,an,`Pagó ${eur(f.importe)} el ${fecha(f.fecha)} (${f.concepto}) y sobraron ${eur(resto)}`); }
+    await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'punteado',socios:ss.map(s=>s.id),nota:resto>0?'Sobran '+eur(resto)+': a su favor':null}));
   }
   for(const f of noc) await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'no_cuota',socios:ptSocios(f.socios).filter(s=>!s.falta).map(s=>s.id)}));
   let moviles=0, emails=0;
@@ -1120,12 +1124,11 @@ function corrError(){
   const p=S.pagos.find(x=>x.id===S.corr.pid), L=S.corr.lineas, suma=Math.round(L.reduce((x,l)=>x+l.imp,0)*100)/100;
   for(const l of L){ const s=activos().find(x=>x.numero===Number(l.num)); if(!s) return `No hay ningún socio activo con el número ${esc(l.num)||'(vacío)'}.`; if(!(l.imp>0)) return `Pon los euros del socio ${s.numero}.`; }
   const nums=L.map(l=>Number(l.num)); if(new Set(nums).size<nums.length) return 'Hay un socio repetido.';
-  for(const l of L){ const s=activos().find(x=>x.numero===Number(l.num)), d=corrDebe(s.id); if(l.imp>d+0.001) return `El socio ${s.numero} solo debe ${eur(d)}.`; }
   if(Math.abs(suma-Number(p.importe))>0.001) return `Las partes suman ${eur(suma)} y el pago es de ${eur(p.importe)}.`;
   return '';
 }
 function corrInfo(){
-  S.corr.lineas.forEach((l,i)=>{ const s=activos().find(x=>x.numero===Number(l.num)), el=$('#corrI'+i); if(el) el.innerHTML = s?`${esc(s.nombre)} · debe <b>${eur(corrDebe(s.id))}</b>`:(l.num?'<span style="color:#c00">No existe ese socio</span>':''); });
+  S.corr.lineas.forEach((l,i)=>{ const s=activos().find(x=>x.numero===Number(l.num)), el=$('#corrI'+i); if(el) el.innerHTML = s?`${esc(s.nombre)} · debe <b>${eur(corrDebe(s.id))}</b>${l.imp>corrDebe(s.id)+0.001?`<br><span style="color:#b06000">Sobran ${eur(l.imp-corrDebe(s.id))}: quedarán a su favor para la cuota del año siguiente.</span>`:''}`:(l.num?'<span style="color:#c00">No existe ese socio</span>':''); });
   const e=corrError(); $('#corrR').innerHTML=e?`<span style="color:#b06000">${e}</span>`:'<span style="color:var(--ok,#2a9d4b)">✓ Cuadra</span>'; $('#corrB').disabled=!!e;
 }
 async function corrEstado(cid){ // la cuota queda pagada si lo pagado cubre lo que debe
@@ -1154,12 +1157,14 @@ async function corrGuardar(){
     for(const d of ptDebe(s.id)){ if(resto<=0) break; const x=Math.min(resto,d.falta); resto=Math.round((resto-x)*100)/100;
       const [n]=await q(sb.from('pagos').insert({cuota_id:d.c.id,socio_id:s.id,fecha:p.fecha,importe:x,metodo:p.metodo,referencia:p.referencia,notas:`Parte de un pago de ${eur(p.importe)}${p.notas?' · '+p.notas:''}`}).select());
       S.pagos.push(n); await corrEstado(d.c.id); partes.push({c:d.c,x}); }
+    if(resto>0){ const an=Math.max(...S.cuotas.filter(c=>c.socio_id===s.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
+      await nuevoSaldo(s.id,resto,an,`Del pago de ${eur(p.importe)} del ${fecha(p.fecha)} sobraron ${eur(resto)}`); }
     await log(s.id,'pago repartido',`${eur(imp)} de un pago de ${eur(p.importe)} del ${fecha(p.fecha)} hecho por ${quien}`+(partes.length?` (${partes.map(t=>t.c.tipo+' '+t.c.anio).join(', ')})`:''));
     if(p.referencia&&/^Banco/.test(p.referencia)&&p.notas) await q(sb.from('banco_pagadores').upsert({nombre:ptNom(quien),socio_id:s.id,ultimo:p.fecha},{onConflict:'nombre,socio_id'}));
     const falta=ptDebeTotal(s.id), anio=partes[0]?.c.anio;
     await q(sb.from('mensajes').insert({socio_id:s.id,anio:S.campanas.some(c=>c.anio===anio)?anio:null,tipo:`pago-corr-${tag}`,canal:'web',
       asunto:falta>0?'Pago recibido (falta una parte)':'Pago recibido. ¡Gracias!',
-      cuerpo:`Hola. Del pago de ${eur(p.importe)} del ${fecha(p.fecha)} hecho por ${quien}, a ti te corresponden ${eur(imp)}${partes.length?` (${partes.map(t=>t.c.tipo==='anual'?'cuota '+t.c.anio:t.c.tipo+' '+t.c.anio).join(', ')})`:''}.\n\n${falta>0?`Te falta por pagar ${eur(falta)}.`:'Ya está todo pagado. ¡Muchas gracias!'}\n\nLa junta del Windsurf Club Sancti Petri`}));
+      cuerpo:`Hola. Del pago de ${eur(p.importe)} del ${fecha(p.fecha)} hecho por ${quien}, a ti te corresponden ${eur(imp)}${partes.length?` (${partes.map(t=>t.c.tipo==='anual'?'cuota '+t.c.anio:t.c.tipo+' '+t.c.anio).join(', ')})`:''}.\n\n${falta>0?`Te falta por pagar ${eur(falta)}.`:'Ya está todo pagado. ¡Muchas gracias!'}${resto>0?`\n\nTe quedan ${eur(resto)} a tu favor para tu próxima cuota.`:''}\n\nLa junta del Windsurf Club Sancti Petri`}));
     avisar.push(s.id);
   }
   if(!L.some(l=>l.s.id===orig.id)) await log(orig.id,'pago repartido',`Su pago de ${eur(p.importe)} del ${fecha(p.fecha)} era para: ${L.map(l=>`socio ${l.s.numero} (${eur(l.imp)})`).join(', ')}`);
@@ -1171,6 +1176,28 @@ async function corrGuardar(){
   await cargar(); ficha(orig.id); refrescar();
   hecho('Pago repartido', L.map(l=>`${l.s.numero}: ${eur(l.imp)}`).join(' · '));
 }
+// ---------- Saldo a favor del socio (dinero pagado de más para la cuota de otro año) ----------
+const saldosDe = sid => (S.saldos||[]).filter(f=>f.socio_id===sid&&!f.anulado);
+const saldoPend = sid => saldosDe(sid).filter(f=>!f.usado_cuota);
+async function nuevoSaldo(sid,importe,para_anio,motivo){ const {data,error}=await sb.from('saldos_favor').insert({socio_id:sid,importe,para_anio,motivo}).select(); if(error){ aviso('No se ha podido guardar el saldo a favor de '+eur(importe)+' del socio '+S.socio[sid].numero+'. Apúntalo a mano en su ficha.','Falta un paso'); return null; } (S.saldos=S.saldos||[]).push(data[0]); await log(sid,'saldo a favor',`${eur(importe)} para la cuota ${para_anio}: ${motivo}`); return data[0]; }
+function saldoFicha(id){
+  const l=saldosDe(id); if(!S.gestor) return '';
+  return `<h3>Saldo a favor</h3>${l.length?`<table><tr><th>Importe</th><th>Para la cuota</th><th>Motivo</th><th></th></tr>${l.map(f=>`<tr><td>${eur(f.importe)}</td><td>${f.para_anio}</td><td>${esc(f.motivo)}</td><td>${f.usado_cuota?`<span class="tag ok">ya descontado</span>`:`<button class="btn sec small" onclick="quitarSaldo(${f.id},${id})">Quitar</button>`}</td></tr>`).join('')}</table>`:'<p class="muted">No tiene dinero a su favor.</p>'}
+    <div class="flex" style="margin-top:6px"><button class="btn sec small" onclick="anadirSaldo(${id})">Añadir saldo a favor</button></div>`;
+}
+async function anadirSaldo(id){
+  const a=(campanaActual()?.anio||new Date().getFullYear())+1;
+  const r=await ventana({titulo:`Saldo a favor del socio ${S.socio[id].numero}`,texto:'Se descontará solo de su cuota cuando se generen las cuotas de ese año.',ok:'Guardar',
+    campos:[{label:'Euros a su favor',tipo:'number',obligatorio:true,min:0.01},{label:'Para la cuota del año',tipo:'number',valor:a,obligatorio:true,min:2026,max:2100},{label:'Motivo',obligatorio:true,ayuda:'Por ejemplo: pagó 70 € y la cuota era de 60 €'}]});
+  if(!r) return; if(await nuevoSaldo(id,Number(r[0]),Number(r[1]),r[2])){ ficha(id); hecho('Saldo a favor guardado'); }
+}
+async function quitarSaldo(fid,id){
+  if(!await confirmar('Este dinero ya no se descontará de su próxima cuota.',{titulo:'¿Quitar el saldo a favor?',ok:'Quitar',peligro:true})) return;
+  const f=S.saldos.find(x=>x.id===fid); await q(sb.from('saldos_favor').update({anulado:true}).eq('id',fid)); f.anulado=true;
+  await log(id,'saldo a favor quitado',`${eur(f.importe)} para la cuota ${f.para_anio}`); ficha(id); hecho('Quitado');
+}
+function saldoYo(yo){ const l=saldoPend(yo.id); if(!l.length) return ''; const t=l.reduce((x,f)=>x+Number(f.importe),0), a=Math.min(...l.map(f=>f.para_anio));
+  return `<div class="card" style="background:var(--mint-l,#e9f8ef);border-color:var(--mint,#2a9d4b)"><b>Tienes ${eur(t)} a tu favor.</b> Se descontarán de tu cuota ${a}.<br><span class="muted">${l.map(f=>esc(f.motivo)).join(' · ')}</span></div>`; }
 async function guardarMensajes(anio,tipo,ids,canal){
   const a=S.campanas.find(c=>c.anio===anio), asunto=($('#avA')?.value||AVISOS[tipo].asunto(a)).trim(), cuerpo=($('#avC')?.value||AVISOS[tipo].cuerpo(a));
   const filas=ids.map(id=>({socio_id:id,anio,tipo,canal,asunto,cuerpo:cuerpo+extraWA(a,S.socio[id])}));
@@ -1988,7 +2015,7 @@ function vYo(prev){
   const misAvisos=`<div class="card"><h2>Mis avisos ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span></span></summary><div class="txt">${esc(m.cuerpo)}</div></details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
   if(!prev && ms.some(m=>!m.leido_en)) sb.rpc('marcar_mensajes_leidos');
   const otros=prev?activos().filter(o=>o.id!==yo.id&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.slice(1);
-  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${avisoRet}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
+  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${avisoRet}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
     ${botonesFoto(yo,!!prev)}
     <div class="row"><div><label>Email</label>${esc(yo.email)}</div><div><label>Teléfono</label>${esc(yo.telefono)}</div><div><label>Talla de licra</label>${esc(yo.talla_licra)}</div><div><label>Fecha de nacimiento</label>${yo.fecha_nacimiento?fecha(yo.fecha_nacimiento):'<span class="muted">sin poner</span>'}</div><div><label>Edad</label>${edad(yo.fecha_nacimiento)||'<span class="muted">—</span>'}</div></div>
     <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoNac(yo,!!prev)}${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
