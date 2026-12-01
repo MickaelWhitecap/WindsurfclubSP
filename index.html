@@ -1087,8 +1087,10 @@ async function ptConfirmar(){
       await q(sb.from('mensajes').insert({socio_id:s.id,anio:S.campanas.some(c=>c.anio===anio)?anio:null,tipo:'pago-'+f.nmov,canal:'web',asunto:falta>0?'Pago recibido (falta una parte)':'Pago recibido. ¡Gracias!',cuerpo}));
       avisar.push(s.id);
     }
-    if(resto>0){ const sv=ss.filter(s=>!s.falta).at(-1), an=Math.max(...S.cuotas.filter(c=>c.socio_id===sv.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
-      await nuevoSaldo(sv.id,resto,an,`Pagó ${eur(f.importe)} el ${fecha(f.fecha)} (${f.concepto}) y sobraron ${eur(resto)}`); }
+    if(resto>0){ const sv=ss.filter(s=>!s.falta).at(-1), ult=S.pagos.filter(x=>x.socio_id===sv.id&&x.referencia==='Banco nº mov '+f.nmov).at(-1);
+      if(ult){ ult.importe=Math.round((Number(ult.importe)+resto)*100)/100; await q(sb.from('pagos').update({importe:ult.importe}).eq('id',ult.id)); }
+      const an=Math.max(...S.cuotas.filter(c=>c.socio_id===sv.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
+      await nuevoSaldo(sv.id,resto,an,`Pagó ${eur(ult?ult.importe:f.importe)} el ${fecha(f.fecha)} (${f.concepto}) y sobraron ${eur(resto)}`); }
     await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'punteado',socios:ss.map(s=>s.id),nota:resto>0?'Sobran '+eur(resto)+': a su favor':null}));
   }
   for(const f of noc) await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'no_cuota',socios:ptSocios(f.socios).filter(s=>!s.falta).map(s=>s.id)}));
@@ -1103,7 +1105,7 @@ function corregirPago(pid){
   S.corr={pid, lineas:[{num:String(s.numero), imp:Number(p.importe)}]};
   $('#dlgT').textContent=`Corregir un pago de ${eur(p.importe)}`;
   $('#dlgB').innerHTML=`<p style="margin-top:0">Pago del ${fecha(p.fecha)} · ${esc(p.metodo)}${c?` · cuota ${c.anio}`:''}${p.notas?`<br><span class="muted">${esc(p.notas)}</span>`:''}</p>
-    <p class="muted">Si este dinero era también para otros socios (por ejemplo, un padre que paga por sus hijos), pon a quién le toca cada parte. Las partes tienen que sumar ${eur(p.importe)}.</p>
+    <p class="muted">Si este dinero era también para otros socios (por ejemplo, un padre que paga por sus hijos), pon a quién le toca cada parte. Si el importe está mal, pon el que entró de verdad: lo que pase de la cuota quedará a su favor para el año siguiente.</p>
     <div id="corrL"></div>
     <button class="btn sec small" onclick="S.corr.lineas.push({num:'',imp:0});corrPinta()">+ Añadir otro socio</button>
     <p id="corrR" style="font-weight:700"></p>
@@ -1124,19 +1126,21 @@ function corrError(){
   const p=S.pagos.find(x=>x.id===S.corr.pid), L=S.corr.lineas, suma=Math.round(L.reduce((x,l)=>x+l.imp,0)*100)/100;
   for(const l of L){ const s=activos().find(x=>x.numero===Number(l.num)); if(!s) return `No hay ningún socio activo con el número ${esc(l.num)||'(vacío)'}.`; if(!(l.imp>0)) return `Pon los euros del socio ${s.numero}.`; }
   const nums=L.map(l=>Number(l.num)); if(new Set(nums).size<nums.length) return 'Hay un socio repetido.';
-  if(Math.abs(suma-Number(p.importe))>0.001) return `Las partes suman ${eur(suma)} y el pago es de ${eur(p.importe)}.`;
   return '';
 }
 function corrInfo(){
   S.corr.lineas.forEach((l,i)=>{ const s=activos().find(x=>x.numero===Number(l.num)), el=$('#corrI'+i); if(el) el.innerHTML = s?`${esc(s.nombre)} · debe <b>${eur(corrDebe(s.id))}</b>${l.imp>corrDebe(s.id)+0.001?`<br><span style="color:#b06000">Sobran ${eur(l.imp-corrDebe(s.id))}: quedarán a su favor para la cuota del año siguiente.</span>`:''}`:(l.num?'<span style="color:#c00">No existe ese socio</span>':''); });
-  const e=corrError(); $('#corrR').innerHTML=e?`<span style="color:#b06000">${e}</span>`:'<span style="color:var(--ok,#2a9d4b)">✓ Cuadra</span>'; $('#corrB').disabled=!!e;
+  const e=corrError(), p=S.pagos.find(x=>x.id===S.corr.pid), suma=Math.round(S.corr.lineas.reduce((x,l)=>x+l.imp,0)*100)/100;
+  $('#corrR').innerHTML=e?`<span style="color:#b06000">${e}</span>`:Math.abs(suma-Number(p.importe))>0.001?`<span style="color:#b06000">El pago pasará de ${eur(p.importe)} a ${eur(suma)}. Pon lo que entró de verdad en el banco o en la caja.</span>`:'<span style="color:var(--ok,#2a9d4b)">✓ Cuadra</span>'; $('#corrB').disabled=!!e;
 }
 async function corrEstado(cid){ // la cuota queda pagada si lo pagado cubre lo que debe
   const c=S.cuotas.find(x=>x.id===cid); if(!c||c.estado==='exenta') return;
   const pag=S.pagos.filter(p=>p.cuota_id===cid).reduce((x,p)=>x+Number(p.importe),0), e=pag>=Number(c.importe)-Number(c.descuento||0)-0.001?'pagada':'pendiente';
   if(c.estado!==e){ await q(sb.from('cuotas').update({estado:e}).eq('id',cid)); c.estado=e; }
 }
-async function corrQuitar(p){ await q(sb.from('pagos').delete().eq('id',p.id)); S.pagos=S.pagos.filter(x=>x.id!==p.id); await corrEstado(p.cuota_id); }
+async function corrQuitar(p){ await q(sb.from('pagos').delete().eq('id',p.id)); S.pagos=S.pagos.filter(x=>x.id!==p.id); await corrEstado(p.cuota_id);
+  // el saldo a favor que salió de este pago se quita: si sigue sobrando, se vuelve a crear con el reparto nuevo
+  for(const f of saldoPend(p.socio_id).filter(f=>f.motivo.includes(eur(p.importe))&&f.motivo.includes(fecha(p.fecha)))){ await q(sb.from('saldos_favor').update({anulado:true}).eq('id',f.id)); f.anulado=true; await log(p.socio_id,'saldo a favor quitado',`${eur(f.importe)} (se corrige el pago del que salía)`); } }
 async function corrBorrar(){
   const p=S.pagos.find(x=>x.id===S.corr.pid), s=S.socio[p.socio_id], c=S.cuotas.find(x=>x.id===p.cuota_id);
   if(!await confirmar(`Se borra el pago de ${eur(p.importe)} del ${fecha(p.fecha)} y su cuota vuelve a quedar pendiente si no está cubierta.`,{titulo:'¿Borrar este pago?',ok:'Borrar',peligro:true})) return;
@@ -1148,7 +1152,7 @@ async function corrGuardar(){
   if(corrError()) return;
   const p=S.pagos.find(x=>x.id===S.corr.pid), orig=S.socio[p.socio_id], quien=(p.notas||'').replace(/^Pagado por:\s*/,'')||`el socio ${orig.numero}`;
   const L=S.corr.lineas.map(l=>({s:activos().find(x=>x.numero===Number(l.num)), imp:l.imp}));
-  if(L.length===1&&L[0].s.id===orig.id){ ficha(orig.id); return; }
+  if(L.length===1&&L[0].s.id===orig.id&&Math.abs(L[0].imp-Number(p.importe))<0.001){ ficha(orig.id); return; }
   $('#corrB').disabled=true; $('#corrB').textContent='Guardando…';
   await corrQuitar(p);
   const avisar=[], tag=Date.now();
@@ -1158,7 +1162,10 @@ async function corrGuardar(){
       const [n]=await q(sb.from('pagos').insert({cuota_id:d.c.id,socio_id:s.id,fecha:p.fecha,importe:x,metodo:p.metodo,referencia:p.referencia,notas:`Parte de un pago de ${eur(p.importe)}${p.notas?' · '+p.notas:''}`}).select());
       S.pagos.push(n); await corrEstado(d.c.id); partes.push({c:d.c,x}); }
     if(resto>0){ const an=Math.max(...S.cuotas.filter(c=>c.socio_id===s.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
-      await nuevoSaldo(s.id,resto,an,`Del pago de ${eur(p.importe)} del ${fecha(p.fecha)} sobraron ${eur(resto)}`); }
+      const ult=S.pagos.filter(x=>x.socio_id===s.id&&x.fecha===p.fecha&&x.referencia===p.referencia).at(-1);
+      if(ult&&partes.length){ ult.importe=Math.round((Number(ult.importe)+resto)*100)/100; await q(sb.from('pagos').update({importe:ult.importe}).eq('id',ult.id)); }
+      else { const cu=S.cuotas.filter(c=>c.socio_id===s.id).sort((a,b)=>b.anio-a.anio)[0]; const [n]=await q(sb.from('pagos').insert({cuota_id:cu?cu.id:null,socio_id:s.id,fecha:p.fecha,importe:resto,metodo:p.metodo,referencia:p.referencia,notas:`A su favor para ${an}`}).select()); S.pagos.push(n); }
+      await nuevoSaldo(s.id,resto,an,`Pagó ${eur(imp)} el ${fecha(p.fecha)} y sobraron ${eur(resto)}`); }
     await log(s.id,'pago repartido',`${eur(imp)} de un pago de ${eur(p.importe)} del ${fecha(p.fecha)} hecho por ${quien}`+(partes.length?` (${partes.map(t=>t.c.tipo+' '+t.c.anio).join(', ')})`:''));
     if(p.referencia&&/^Banco/.test(p.referencia)&&p.notas) await q(sb.from('banco_pagadores').upsert({nombre:ptNom(quien),socio_id:s.id,ultimo:p.fecha},{onConflict:'nombre,socio_id'}));
     const falta=ptDebeTotal(s.id), anio=partes[0]?.c.anio;
