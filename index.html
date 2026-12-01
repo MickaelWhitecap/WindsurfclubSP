@@ -1121,7 +1121,12 @@ function corrPinta(){
       <div class="grow" id="corrI${i}" style="padding-bottom:10px"></div>${L.length>1?`<button class="btn sec small" style="margin-bottom:8px" onclick="S.corr.lineas.splice(${i},1);corrPinta()">Quitar</button>`:''}</div>`; }).join('');
   corrInfo();
 }
-function corrDebe(sid){ const p=S.pagos.find(x=>x.id===S.corr.pid); return ptDebeTotal(sid)+(sid===p.socio_id&&S.cuotas.find(c=>c.id===p.cuota_id)?.estado!=='exenta'?Number(p.importe):0); }
+function corrDebe(sid){ // lo que debería pagar el socio si se quitara este pago
+  const p=S.pagos.find(x=>x.id===S.corr.pid), c=S.cuotas.find(x=>x.id===p.cuota_id);
+  if(sid!==p.socio_id||!c||c.estado==='exenta') return ptDebeTotal(sid);
+  const otros=ptDebe(sid).filter(d=>d.c.id!==c.id).reduce((x,d)=>x+d.falta,0);
+  const resto=S.pagos.filter(x=>x.cuota_id===c.id&&x.id!==p.id).reduce((x,y)=>x+Number(y.importe),0);
+  return Math.round((otros+Math.max(0,Number(c.importe)-Number(c.descuento||0)-resto))*100)/100; }
 function corrError(){
   const p=S.pagos.find(x=>x.id===S.corr.pid), L=S.corr.lineas, suma=Math.round(L.reduce((x,l)=>x+l.imp,0)*100)/100;
   for(const l of L){ const s=activos().find(x=>x.numero===Number(l.num)); if(!s) return `No hay ningún socio activo con el número ${esc(l.num)||'(vacío)'}.`; if(!(l.imp>0)) return `Pon los euros del socio ${s.numero}.`; }
@@ -1129,7 +1134,12 @@ function corrError(){
   return '';
 }
 function corrInfo(){
-  S.corr.lineas.forEach((l,i)=>{ const s=activos().find(x=>x.numero===Number(l.num)), el=$('#corrI'+i); if(el) el.innerHTML = s?`${esc(s.nombre)} · debe <b>${eur(corrDebe(s.id))}</b>${l.imp>corrDebe(s.id)+0.001?`<br><span style="color:#b06000">Sobran ${eur(l.imp-corrDebe(s.id))}: quedarán a su favor para la cuota del año siguiente.</span>`:''}`:(l.num?'<span style="color:#c00">No existe ese socio</span>':''); });
+  S.corr.lineas.forEach((l,i)=>{ const s=activos().find(x=>x.numero===Number(l.num)), el=$('#corrI'+i); if(el) el.innerHTML = s?(()=>{ const d=corrDebe(s.id), an=Math.max(...S.cuotas.filter(c=>c.socio_id===s.id).map(c=>c.anio), campanaActual()?.anio||0)+1;
+      const p=S.pagos.find(x=>x.id===S.corr.pid), cp=S.cuotas.find(x=>x.id===p.cuota_id);
+      const anios=[...new Set([...(s.id===p.socio_id&&cp?[cp.anio]:[]), ...ptDebe(s.id).map(x=>x.c.anio)])].sort().join(' y ');
+      const fav=l.imp>d+0.001?` · <span style="color:var(--ok,#2a9d4b)">${eur(l.imp-d)} a su favor para ${an}</span>`:'';
+      if(d<=0) return `${esc(s.nombre)} · no tiene cuotas pendientes${fav}`;
+      return l.imp>=d-0.001 ? `${esc(s.nombre)} · cuota ${anios} <b>pagada</b> (${eur(d)})${fav}` : `${esc(s.nombre)} · cuota ${anios}: <span style="color:#b06000">le faltarán ${eur(d-l.imp)}</span>`; })():(l.num?'<span style="color:#c00">No existe ese socio</span>':''); });
   const e=corrError(), p=S.pagos.find(x=>x.id===S.corr.pid), suma=Math.round(S.corr.lineas.reduce((x,l)=>x+l.imp,0)*100)/100;
   $('#corrR').innerHTML=e?`<span style="color:#b06000">${e}</span>`:Math.abs(suma-Number(p.importe))>0.001?`<span style="color:#b06000">El pago pasará de ${eur(p.importe)} a ${eur(suma)}. Pon lo que entró de verdad en el banco o en la caja.</span>`:'<span style="color:var(--ok,#2a9d4b)">✓ Cuadra</span>'; $('#corrB').disabled=!!e;
 }
