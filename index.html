@@ -899,7 +899,9 @@ function verAviso(anio,tipo){
     <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div>
     <h3>Por correo</h3>
     <div class="flex" style="margin-top:12px"><button class="btn sec" onclick="copiar('#avA')">Copiar asunto</button><button class="btn sec" onclick="copiar('#avC')">Copiar mensaje</button><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button>
-      <button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Ya lo he enviado: guardar en la ficha de todos</button></div>
+      </div>
+    <p class="muted" style="font-size:14px;margin-bottom:4px"><b>Ojo:</b> la web no manda el correo. Pulsa este botón solo <b>después</b> de haberlo enviado tú desde tu correo.</p>
+    <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div>
     <p class="muted" style="font-size:14px">Cada mensaje queda guardado en «Mis avisos» de la ficha del socio, para que lo pueda consultar cuando entre en la web. Los de WhatsApp se guardan al pulsar el botón.</p>`;
   if(!dlg.open) dlg.showModal();
   contarSMS(anio,tipo);
@@ -1221,7 +1223,9 @@ async function guardarMensajes(anio,tipo,ids,canal){
   for(let i=0;i<filas.length;i+=100) await q(sb.from('mensajes').upsert(filas.slice(i,i+100),{onConflict:'socio_id,anio,tipo',ignoreDuplicates:true}));
 }
 async function registrarWA(anio,tipo,id){ await guardarMensajes(anio,tipo,[id],'whatsapp'); }
-async function marcarAviso(anio,tipo,n){ const a=S.campanas.find(c=>c.anio===anio); await guardarMensajes(anio,tipo,destinatarios(a,tipo).socios.map(s=>s.id),'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:n})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${n} emails`); dlg.close(); await cargar(); vCampana(); hecho('Guardado en la ficha de todos'); }
+async function marcarAviso(anio,tipo,n){ const a=S.campanas.find(c=>c.anio===anio), nf=destinatarios(a,tipo).socios.length;
+  if(!await confirmar(`¿Has enviado ya tú este correo desde tu correo (Gmail o Mail)?\n\nLa web NO envía el correo. Si dices que sí, este aviso quedará marcado como enviado y se apuntará en la ficha de ${nf} socios.`,{titulo:`¿Ya has enviado «${AVISOS[tipo].t}»?`,ok:'Sí, ya lo he enviado',cancelar:'No, todavía no'})) return;
+  await guardarMensajes(anio,tipo,destinatarios(a,tipo).socios.map(s=>s.id),'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:n})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${n} emails`); dlg.close(); await cargar(); vCampana(); hecho('Guardado en la ficha de todos'); }
 async function generarCampana(a){ await generar(a,true); }
 async function editarCampana(anio){
   const a=S.campanas.find(c=>c.anio===anio);
