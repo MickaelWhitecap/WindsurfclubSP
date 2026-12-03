@@ -662,9 +662,9 @@ function vNaves(){
     return `<div class="card nave ${tipoC(n)}"><div class="cab"><h2 class="grow" style="cursor:pointer;white-space:nowrap" onclick="plegarNave(${n.id},this)">${esc(n.nombre)} <span class="flecha plg" style="margin-left:6px">${ab?'▲':'▼'}</span></h2><span class="badge">${oc} de ${n.capacidad} ocupados</span>
       ${!enc?`<button class="btn sec small" onclick="cambiarEncargado(${n.id})">Encargado</button>${es?`<button class="btn sun small" onclick="verComoEncargado(${n.id})">Ver como el encargado</button>`:''}<button class="btn sec small" onclick="editarNave(${n.id})">Capacidad</button><button class="btn sec small" onclick="nuevoHueco(${n.id})">Añadir hueco</button>`:`<button class="btn sec small" onclick="proponerCapacidad(${n.id})">Capacidad</button><button class="btn sec small" onclick="proponerHueco(${n.id})">Añadir hueco</button>`}</div>
       ${!enc?`<div class="encargado">${es?`${avatar(es)}<span><span class="muted" style="font-size:13px">Encargado de la nave</span><br><b>${esc(es.nombre)}</b> <span class="muted">· socio ${es.numero}${es.telefono?' · '+esc(es.telefono):''}</span></span>`:`<span class="muted">Sin encargado asignado.</span>`}</div>`:''}
-      ${enc?`<p class="muted" style="font-size:13px;margin:0">Pulsa «${esc(n.nombre)}» para ver u ocultar los huecos.</p>`:''}<div class="plegable ${ab?'':'hidden'}" ${enc?'style="margin-top:12px"':''}><div class="grid-huecos">${hs.map(h=>{const s=S.socio[h.socio_id]; return `<div class="hueco ${s?'':'libre'} ${h.cesion?'ces':''}" onclick="${!enc?(s?`ficha(${s.id})`:`borrarHueco(${h.id})`):`huecoEnc(${h.id})`}" ${enc||!s?'style="cursor:pointer"':''} ${!enc&&!s?'title="Pulsa para borrar este hueco"':''}><b>${esc(h.codigo)}</b>${s?`<span class="muted">Socio ${s.numero}</span><br>${esc(s.nombre)}${h.cesion?'<br><span class="muted">cesión</span>':''}`:'libre'}${enc&&pendH.has(h.id)?'<br><span class="tag warn">por validar</span>':''}</div>`;}).join('')}</div>${!enc&&hs.some(h=>!h.socio_id)?'<p class="muted" style="font-size:13px;margin:10px 0 0">Para borrar un hueco libre, púlsalo.</p>':''}</div></div>`;
+      ${enc?`<p class="muted" style="font-size:13px;margin:0">Pulsa «${esc(n.nombre)}» para ver u ocultar los huecos.</p>`:''}<div class="plegable ${ab?'':'hidden'}" ${enc?'style="margin-top:12px"':''}><div class="grid-huecos">${hs.map(h=>{const s=S.socio[h.socio_id]; return `<div class="hueco ${s?'':'libre'} ${h.cesion?'ces':''}" onclick="${!enc?(s?`ficha(${s.id})`:`borrarHueco(${h.id})`):`huecoEnc(${h.id})`}" ${enc||!s?'style="cursor:pointer"':''} ${!enc&&!s?'title="Pulsa para borrar este hueco"':''}><b>${esc(h.codigo)}</b>${s?`<span class="muted">Socio ${s.numero}</span><br>${esc(s.nombre)}${h.cesion?'<br><span class="muted">cesión</span>':''}`:'libre'}${enc&&pendH.has(h.id)?'<br><span class="tag warn">por validar</span>':''}${enc&&s?`<div class="cuota-slot" data-s="${s.id}"></div>`:''}</div>`;}).join('')}</div>${!enc&&hs.some(h=>!h.socio_id)?'<p class="muted" style="font-size:13px;margin:10px 0 0">Para borrar un hueco libre, púlsalo.</p>':''}</div></div>`;
   }).join('') + (enc?`<div class="card"><h2>Mis propuestas</h2>${props.length?props.map(c=>filaCambio(c,{anular:!S.previaEnc})).join(''):'<p class="muted">Todavía no has propuesto ningún cambio.</p>'}</div><div id="todasNaves"></div>`:'');
-  if(enc) todasNavesDesplegables(enP?enP.socio_id:null);
+  if(enc){ cuotasEncargado(); todasNavesDesplegables(enP?enP.socio_id:null); }
 }
 function htmlNavesDesplegables(naves,encNum){
   const A=S.navAbiertas||(S.navAbiertas=new Set());
@@ -713,19 +713,31 @@ function vGlobal(){
   + `<div class="card"><h2>Socios sin hueco <span class="tag">${sinHueco.length}</span></h2>${sinHueco.length?`<div class="grid-huecos global">${sinHueco.map(s=>ficha1(s,'')).join('')}</div>`:'<p class="muted">Todos los socios tienen hueco.</p>'}</div>`;
 }
 // Estado de las cuotas del socio: año de la campaña y atrasos pendientes
-function cuotasGlobal(id){
+function cuotasNorm(ids){ // cuotas de la campaña y atrasos, desde los datos de la junta
   const anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO);
-  const cs=S.cuotas.filter(c=>c.socio_id===id&&(c.anio===anio||c.estado==='pendiente')).sort((a,b)=>a.anio-b.anio);
-  if(!cs.length) return `<div class="cuota-g"><span class="muted">Sin cuota ${anio}</span></div>`;
-  return cs.map(c=>{
-    const imp=eur(Number(c.importe)-Number(c.descuento||0)), et=`${c.tipo==='anual'?'Cuota':esc(c.tipo)} ${c.anio}`;
-    if(c.estado==='pagada'){ const p=(S.pagos||[]).filter(x=>x.cuota_id===c.id).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
-      return `<div class="cuota-g ok">✅ <b>${et}: ${imp}</b><br>Pagada y validada por el club${p?` · ${fecha(String(p.fecha).slice(0,10))}${p.metodo?' · '+esc(p.metodo):''}`:''}</div>`; }
-    if(c.estado==='exenta') return `<div class="cuota-g ok">✅ <b>${et}: exenta</b>${c.motivo_exencion?`<br>${esc(c.motivo_exencion)}`:''}</div>`;
-    const pc=(S.comunicados||[]).find(x=>x.cuota_id===c.id&&!x.revisado);
-    if(pc) return `<div class="cuota-g warn">🕒 <b>${et}: ${imp}</b><br>Dice que ha pagado (${fecha(String(pc.fecha).slice(0,10))}). Falta validarla.</div>`;
+  return S.cuotas.filter(c=>ids.includes(c.socio_id)&&(c.anio===anio||c.estado==='pendiente')).map(c=>{
+    const p=(S.pagos||[]).filter(x=>x.cuota_id===c.id).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)))[0];
+    return {socio_id:c.socio_id,anio:c.anio,tipo:c.tipo,importe:Number(c.importe)-Number(c.descuento||0),estado:c.estado,motivo:c.motivo_exencion,metodo:p&&p.metodo,pagada_en:p&&String(p.fecha).slice(0,10),avisado:!!(S.comunicados||[]).find(x=>x.cuota_id===c.id&&!x.revisado),aviso_en:((S.comunicados||[]).find(x=>x.cuota_id===c.id&&!x.revisado)||{}).fecha};
+  });
+}
+function htmlCuotas(cs){
+  if(!cs.length) return `<div class="cuota-g"><span class="muted">Sin cuota este año</span></div>`;
+  return cs.slice().sort((a,b)=>a.anio-b.anio).map(c=>{
+    const imp=eur(c.importe), et=`${c.tipo==='anual'?'Cuota':esc(c.tipo)} ${c.anio}`;
+    if(c.estado==='pagada') return `<div class="cuota-g ok">✅ <b>${et}: ${imp}</b><br>Pagada y validada por el club${c.pagada_en?` · ${fecha(c.pagada_en)}`:''}${c.metodo?' · '+esc(c.metodo):''}</div>`;
+    if(c.estado==='exenta') return `<div class="cuota-g ok">✅ <b>${et}: exenta</b>${c.motivo?`<br>${esc(c.motivo)}`:''}</div>`;
+    if(c.avisado) return `<div class="cuota-g warn">🕒 <b>${et}: ${imp}</b><br>Dice que ha pagado${c.aviso_en?` (${fecha(String(c.aviso_en).slice(0,10))})`:''}. Falta validarla.</div>`;
     return `<div class="cuota-g bad">❌ <b>${et}: ${imp}</b><br>Pendiente de pago</div>`;
   }).join('');
+}
+const cuotasGlobal = id => htmlCuotas(cuotasNorm([id]));
+// Encargado: estado de las cuotas de los socios de su nave (sin datos personales)
+async function cuotasEncargado(){
+  const slots=[...document.querySelectorAll('#main .cuota-slot')]; if(!slots.length) return;
+  let cs;
+  if(S.previaEnc||S.gestor){ cs=cuotasNorm([...new Set(slots.map(x=>Number(x.dataset.s)))]); }
+  else { const {data,error}=await sb.rpc('cuotas_mis_naves'); if(error) return; cs=(data||[]).map(r=>({...r,importe:Number(r.importe)})); }
+  slots.forEach(x=>{ x.innerHTML=htmlCuotas(cs.filter(c=>c.socio_id===Number(x.dataset.s))); });
 }
 function globalTodas(abrir){ const A=S.navAbiertas||(S.navAbiertas=new Set()); S.naves.forEach(n=>abrir?A.add(n.id):A.delete(n.id)); vGlobal(); }
 const ESTADO_CAMBIO={pendiente:['Pendiente del presidente','warn'],aprobado:['Aprobado','ok'],rechazado:['Rechazado','bad'],anulado:['Retirado','']};
