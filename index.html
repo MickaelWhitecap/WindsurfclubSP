@@ -310,7 +310,9 @@ $('#bSalir').onclick = () => sb.auth.signOut();
 
 sb.auth.onAuthStateChange(async (ev, session) => {
   if(ev==='PASSWORD_RECOVERY') nuevaContrasena();
-  if(session) iniciar(session); else { $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
+  // Solo se monta la web al entrar (o si cambia la persona). Al renovar la sesión no se recarga nada, para no perder lo que se está escribiendo.
+  if(session){ if(S.usuarioId!==session.user.id){ S.usuarioId=session.user.id; iniciar(session); } }
+  else { S.usuarioId=null; $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); }
 });
 
 async function nuevaContrasena(){
@@ -1636,8 +1638,9 @@ async function crearVot(){
   if(!cierra||isNaN(cierra)||cierra<=new Date()){ $('#vtOk').textContent='Elige una fecha de cierre que no haya pasado.'; return; }
   const nom=tipo==='encuesta'?'la encuesta':'la votación';
   if(!await confirmar(`Los socios podrán votar hasta el ${fCierre(cierra)}. Después de abrirla no se puede cambiar la pregunta ni las respuestas.${anunciar?` Saldrá en «Comunicados» y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`:''}`,{titulo:`¿Abrir ${nom}?`,ok:'Abrir'})) return;
-  $('#vtB').disabled=true; $('#vtOk').textContent='Abriendo…';
-  let v; try{ [v]=await q(sb.from('votaciones').insert({tipo,titulo,texto,opciones,cierra:cierra.toISOString()}).select('id')); }catch(e){ $('#vtB').disabled=false; $('#vtOk').textContent=''; return; }
+  const est=t=>{ const o=$('#vtOk'); if(o) o.textContent=t; }, bot=d=>{ const x=$('#vtB'); if(x) x.disabled=d; };
+  bot(true); est('Abriendo…');
+  let v; try{ [v]=await q(sb.from('votaciones').insert({tipo,titulo,texto,opciones,cierra:cierra.toISOString()}).select('id')); }catch(e){ bot(false); est(''); return; }
   let msg='¡Abierta! Ya pueden votar los socios.';
   if(anunciar){
     try{
@@ -1647,7 +1650,7 @@ async function crearVot(){
       msg+=error?' Ha salido en «Comunicados», pero no se ha podido avisar en los móviles.':` Ha salido en «Comunicados» y se ha avisado a ${data.ok} móvil${data.ok===1?'':'es'}.`;
     }catch(e){ msg+=' No se ha podido anunciar en «Comunicados».'; }
   }
-  await cargar(); vVotaciones(); $('#vtOk').textContent=msg; hecho('Abierta');
+  await cargar(); ir('votaciones'); est(msg); hecho('Abierta');
 }
 async function cerrarVot(id){
   if(!await confirmar('Se cierra ahora y todos los socios verán el resultado. No se puede volver a abrir.',{titulo:'¿Cerrar ya?',ok:'Cerrar'})) return;
