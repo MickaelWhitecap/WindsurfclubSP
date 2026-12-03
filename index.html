@@ -1600,6 +1600,8 @@ function tarjetaVot(v,G){
   const estado=v.retirada?'<span class="tag bad">Retirada</span>':abierta?'<span class="tag ok">Abierta</span>':cerrada?'<span class="tag">Cerrada</span>':'<span class="tag warn">Aún no abierta</span>';
   return `<div class="sug ${!G&&votPendientes().includes(v)?'com-nuevo':''}"><div class="flex"><b class="grow">${ico} ${esc(v.titulo)}</b><span class="tag">${tipo}</span>${estado}</div>
     <p class="muted" style="margin:4px 0 0;font-size:13px">La junta directiva · ${cerrada?'Se cerró el':'Se cierra el'} ${fCierre(v.cierra)} · Han votado ${p.votantes} de ${p.censo} socios</p>
+    ${G?(()=>{ const qv=(S.votosEmitidos||[]).filter(e=>e.votacion_id===v.id).map(e=>S.socio[e.socio_id]).filter(Boolean).sort((a,b)=>a.numero-b.numero);
+      return `<details class="quien-voto" style="margin-top:6px"><summary style="cursor:pointer;font-size:14px;color:var(--sea);font-weight:700">👥 Ver quién ha votado (${qv.length})</summary>${qv.length?`<p style="margin:6px 0 0;font-size:14px">${qv.map(x=>`Socio ${x.numero} · ${esc(x.nombre)}`).join('<br>')}</p>`:'<p class="muted" style="margin:6px 0 0;font-size:14px">Todavía no ha votado nadie.</p>'}<p class="muted" style="margin:6px 0 0;font-size:13px">Solo se sabe quién ha votado, no qué ha votado.</p></details>`; })():''}
     ${v.texto?`<div class="txt" style="margin-top:8px">${esc(v.texto)}</div>`:''}${cuerpo}
     ${G&&!v.retirada?`<div class="flex" style="margin-top:10px">${abierta?`<button class="btn sec small" onclick="cerrarVot(${v.id})">Cerrar ya</button>`:''}<button class="btn sec small" onclick="retirarVot(${v.id})">Retirar</button></div>`:''}</div>`;
 }
