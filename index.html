@@ -528,6 +528,7 @@ const ICO = {
   socios:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.6.2 4.4 1.9 5 4.8"/></svg>',
   ok:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg>',
   euro:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17.5 6.5A7 7 0 1 0 17.5 17.5"/><path d="M4 10.5h9M4 13.5h9"/></svg>',
+  entradas:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M3 12h11M10 8l4 4-4 4"/></svg>',
   espera:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>'
 };
 function estadoTag(c){ if(!c) return '<span class="tag">sin cuota</span>'; const m={pagada:'ok',pendiente:'warn',exenta:''}[c.estado]; return `<span class="tag ${m}">${c.estado}</span>`; }
@@ -1743,7 +1744,7 @@ async function vUso(){
     <div class="kpi k1"><div class="ico">${ICO.socios}</div><span>Socios con acceso</span><b>${conAcceso.size} / ${activos().length}</b><span>${sinAcceso.length} sin acceso todavía</span></div>
     <div class="kpi k2"><div class="ico">${ICO.ok}</div><span>Altas esta semana</span><b>${soc.filter(f=>new Date(f.alta)>sem).length}</b><span>últimos 7 días</span></div>
     <div class="kpi k3"><div class="ico">${ICO.espera}</div><span>Han entrado esta semana</span><b>${soc.filter(f=>f.ultimo_acceso&&new Date(f.ultimo_acceso)>sem).length}</b><span>socios distintos</span></div>
-    <div class="kpi k4"><div class="ico">${ICO.euro}</div><span>Entradas en 30 días</span><b>${soc.reduce((a,f)=>a+f.entradas_30,0)}</b><span>sin contar a la junta</span></div>
+    <div class="kpi k4"><div class="ico">${ICO.entradas}</div><span>Entradas en 30 días</span><b>${soc.reduce((a,f)=>a+f.entradas_30,0)}</b><span>sin contar a la junta</span></div>
   </div>
   <div class="card"><h2>Altas en la web (${filas.length})</h2><p class="muted" style="margin-top:-6px">De la más reciente a la más antigua. Una entrada es cada vez que abre la web con su acceso (últimos 30 días). Hasta el 24/11/2026 solo se sabe el día del alta y el del último acceso, y cuentan como una entrada cada uno. Lo más visto se registra desde el 25/11/2026.</p>
     <div class="tablewrap"><table><tr><th>Alta</th><th>Socio</th><th>Último acceso</th><th>Entradas</th><th>Lo que más mira</th></tr>
