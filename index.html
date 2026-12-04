@@ -464,7 +464,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['validar','Validaciones'],['campana','Campaña'],['cuotas','Cuotas'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['uso','Uso de la web']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['validar','Validaciones'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['uso','Uso de la web']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -1796,6 +1796,18 @@ SUB_COM.forEach(([k])=>{ const f={comunicados:vComunicados,votaciones:vVotacione
   if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabComunicacion(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='comunicados')); }
   return r; };
   ({comunicados:()=>vComunicados=w,votaciones:()=>vVotaciones=w,sugerencias:()=>vSugerencias=w,tablon:()=>vTablon=w})[k](); });
+
+// ---------- Cuotas y cobros (junta): Campaña y Cuotas de cada año en una sola pestaña ----------
+const SUB_CUO=[['campana','📅 Campaña de cobro'],['cuotas','📋 Cuotas y tarifas']];
+function cabCuotas(k){
+  return `<div class="card"><h2 style="margin-bottom:6px">Cuotas y cobros</h2>
+    <div class="seg c4" role="group" aria-label="Apartados">${SUB_CUO.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">${k==='campana'?'Fechas, avisos a los socios, pagos avisados y el extracto del banco.':'Todas las cuotas de un año, la tarifa y crear las cuotas de un año nuevo.'}</p></div>`;
+}
+SUB_CUO.forEach(([k])=>{ const f={campana:vCampana,cuotas:vCuotas}[k], w=function(...a){ const r=f.apply(this,a);
+  if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabCuotas(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='campana')); }
+  return r; };
+  ({campana:()=>vCampana=w,cuotas:()=>vCuotas=w})[k](); });
 
 // ---------- Uso de la web (solo junta) ----------
 const NOMBRE_VISTA={yo:'Mi ficha',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
