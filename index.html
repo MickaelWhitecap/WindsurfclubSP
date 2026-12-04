@@ -1799,9 +1799,21 @@ async function vUso(){
     <p class="muted">Personas que han creado una cuenta con un email que no está en la ficha de ningún socio. No cuentan en las cifras de arriba y no ven ninguna ficha. Si es un socio con otro email, pon ese email en su ficha y pasará a contar.</p>
     <div class="tablewrap"><table><tr><th>Fecha</th><th>Email</th><th>Email confirmado</th><th>Último acceso</th></tr>
     ${ajenas.map(f=>`<tr><td>${new Date(f.alta).toLocaleDateString('es-ES')}</td><td>${esc(f.email)}</td><td>${f.confirmado?'Sí':'<span class="tag warn">No</span>'}</td><td>${haceTxt(f.ultimo_acceso)}</td></tr>`).join('')}</table></div></details></div>`:''}
-  <div class="card"><details><summary><b>Socios sin acceso todavía (${sinAcceso.length})</b></summary>
-    <p class="muted">Son los socios activos que aún no han creado su acceso con su email.</p>
-    <div class="lista">${sinAcceso.map(s=>`<a href="#" onclick="ficha(${s.id});return false">${avatar(s)}<span class="num">${s.numero}</span><span class="grow"><b>${esc(s.nombre)}</b>${s.email?'':'<br><span class="muted" style="font-size:14px">sin email en su ficha</span>'}</span></a>`).join('')}</div></details></div>`;
+  <div class="card"><details${sinAcceso.length?' open':''}><summary><b>Socios sin acceso todavía (${sinAcceso.length})</b></summary>
+    <p class="muted">Son los socios activos que aún no han creado su acceso con su email. Pulsa <b>WhatsApp</b> en cada uno: se abre WhatsApp con el mensaje ya escrito y su email; tú solo pulsas Enviar. Quien se registra desaparece solo de esta lista.</p>
+    <label>Mensaje (puedes cambiarlo; <b>[email]</b> se cambia por el email de cada socio y <b>[numero]</b> por su número)</label>
+    <textarea id="waReg" rows="7" oninput="localStorage.setItem('waRegTxt',this.value)">${esc(localStorage.getItem('waRegTxt')||WA_REG_TXT)}</textarea>
+    <p class="muted" style="margin:6px 0 10px">Hechos desde este aparato: <b id="waRegN">${sinAcceso.filter(s=>waRegHecho()[s.id]).length}</b> de ${sinAcceso.length}. <a href="#" onclick="if(confirm('¿Quitar las marcas de hecho?')){localStorage.removeItem('waRegHecho');ir('uso')}return false">Quitar las marcas</a></p>
+    <div class="wa-lista" style="max-height:480px">${sinAcceso.map(s=>{const m=movil(s.telefono), h=waRegHecho()[s.id], otro=WA_REG_OTRO_EMAIL.includes(s.numero); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow"><a href="#" onclick="ficha(${s.id});return false"><b>${esc(s.nombre)}</b></a><br><span class="muted" style="font-size:13px">${s.email?esc(s.email):'sin email en su ficha'}${otro?' · <span class="tag warn">puede que ya se registrara con otro email</span>':''}</span></span>${m&&s.email?`<a class="btn small wa${h?' hecho':''}" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-e="${esc(s.email)}" data-n="${s.numero}" onclick="waRegAbrir(this,${s.id})">${h?'✓ Hecho':'WhatsApp'}</a>`:`<span class="muted" style="font-size:13px">${m?'sin email':'sin móvil'}</span>`}</div>`;}).join('')}</div></details></div>`;
+}
+const WA_REG_TXT='Hola. Te escribo del Windsurf Club Sancti Petri. Ya tenemos la web del club: ahí ves tu ficha, tu nave y puedes pagar la cuota 2027.\nPara entrar, regístrate con el email que diste al club: [email]\nEntra aquí: https://mickaelwhitecap.github.io/WindsurfclubSP/\nSi ya no usas ese email, contéstame y lo cambio. Un saludo, Miguel.';
+const WA_REG_OTRO_EMAIL=[73,105,155]; // registrados probablemente con un email que no es el de su ficha (4/12/2026)
+const waRegHecho = () => { try{ return JSON.parse(localStorage.getItem('waRegHecho')||'{}'); }catch(e){ return {}; } };
+function waRegAbrir(a,id){
+  const t=($('#waReg').value||WA_REG_TXT).replace(/\[email\]/g,a.dataset.e).replace(/\[numero\]/g,a.dataset.n);
+  a.href='https://wa.me/'+a.dataset.m+'?text='+encodeURIComponent(t);
+  const h=waRegHecho(), nuevo=!h[id]; h[id]=Date.now(); localStorage.setItem('waRegHecho',JSON.stringify(h));
+  a.classList.add('hecho'); a.textContent='✓ Hecho'; const n=$('#waRegN'); if(n&&nuevo) n.textContent=Number(n.textContent)+1;
 }
 
 // ---------- Contabilidad del club (empieza el 1/1/2027; lo anterior no cuenta) ----------
