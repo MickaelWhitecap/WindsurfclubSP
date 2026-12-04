@@ -665,10 +665,11 @@ async function guardarSocio(id){
   await cargar(); ficha(id); refrescar(); hecho();
 }
 async function darBaja(id){
-  if(!await confirmar('Sus huecos quedarán libres y su número podrá reasignarse.',{titulo:'¿Dar de baja a este socio?',ok:'Dar de baja',peligro:true})) return;
+  if(!await confirmar('Sus huecos quedarán libres y se le quita el número de socio, que queda libre para otro. El número antiguo se guarda en las notas de su ficha.',{titulo:'¿Dar de baja a este socio?',ok:'Dar de baja',peligro:true})) return;
   await q(sb.from('huecos').update({socio_id:null,cesion:false}).eq('socio_id',id));
-  await q(sb.from('socios').update({estado:'baja',fecha_baja:hoy()}).eq('id',id));
-  await log(id,'baja','Baja del club; huecos liberados');
+  const so=S.socio[id]||{}, nAnt=so.numero, nota=nAnt!=null?`Antiguo socio nº ${nAnt}`:null;
+  await q(sb.from('socios').update({estado:'baja',fecha_baja:hoy(),numero:null,...(nota?{notas:[so.notas,nota].filter(Boolean).join(' · ')}:{})}).eq('id',id));
+  await log(id,'baja','Baja del club; huecos liberados'+(nota?`; ${nota}, el número queda libre`:''));
   await cargar(); dlg.close(); refrescar();
 }
 async function asignar(id){ const h=Number($('#nuevoHueco').value); if(!h) return; await q(sb.from('huecos').update({socio_id:id}).eq('id',h)); const x=S.huecos.find(z=>z.id===h); await log(id,'hueco asignado',`${S.nave[x.nave_id].nombre} ${x.codigo}`); await cargar(); ficha(id); refrescar(); }
