@@ -6,6 +6,22 @@
 <title>Windsurf Club SP</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a84c6">
+<script>
+// Modo noche: sigue al móvil u ordenador, salvo que la persona lo haya elegido con el botón 🌙/☀️ (se recuerda)
+(function(){
+  const m=matchMedia('(prefers-color-scheme: dark)');
+  const poner=()=>{ let t=null; try{ t=localStorage.getItem('tema'); }catch(e){}
+    const osc = t ? t==='oscuro' : m.matches;
+    document.documentElement.dataset.theme = osc ? 'dark' : 'light';
+    const c=document.querySelector('meta[name=theme-color]'); if(c) c.content = osc ? '#0b2233' : '#0a84c6';
+    document.querySelectorAll('.btema').forEach(b=>{ b.textContent = osc ? '☀️' : '🌙'; b.title = osc ? 'Poner modo día' : 'Poner modo noche'; b.setAttribute('aria-label', b.title); });
+  };
+  window.ponerTema=poner;
+  window.cambiarTema=()=>{ const osc=document.documentElement.dataset.theme==='dark'; try{ localStorage.setItem('tema', osc?'claro':'oscuro'); }catch(e){} poner(); };
+  m.addEventListener ? m.addEventListener('change',poner) : m.addListener(poner);
+  poner(); document.addEventListener('DOMContentLoaded',poner);
+})();
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="iconos/icono-192.png">
 <link rel="apple-touch-icon" href="iconos/icono-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -160,10 +176,40 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .aviso-camp{background:linear-gradient(120deg,var(--sun-l),var(--card));border-color:var(--sun)}
 .nave .cab .btn.sec{background:var(--card)}
 @media (max-width:600px){.who{display:none}.logo h1{font-size:18px}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px 12px}.kpi .ico{width:32px;height:32px;margin-bottom:6px}.kpi b{font-size:21px}.kpi span{font-size:13px}.ocup{grid-template-columns:70px 1fr 60px}th,td{padding:9px 8px}}
+
+/* Modo noche */
+.btema{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.2);font-size:19px;line-height:1;cursor:pointer;display:inline-grid;place-items:center;margin-right:6px;padding:0}
+@media (max-width:600px){.btema{width:34px;height:34px;font-size:17px;margin-right:4px}}
+.btema:hover{background:rgba(255,255,255,.32)}
+.btema-login{position:fixed;top:14px;right:14px;z-index:6;width:46px;height:46px;font-size:22px;background:rgba(255,255,255,.28)}
+:root[data-theme="dark"]{color-scheme:dark;--sea:#3fa9e6;--sea-d:#8fd0f5;--sun:#f0a91c;--coral:#f0705f;--mint:#20b98f}
+:root[data-theme="dark"] header{background:linear-gradient(120deg,#0b4f78 0%,#0c5f80 55%,#0f6a6b 100%);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+:root[data-theme="dark"] dialog .hd{background:linear-gradient(120deg,#0b4f78,#0f6a6b)}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.6)}
+:root[data-theme="dark"] #login{background:linear-gradient(160deg,#08324d 0%,#0b4f78 45%,#0f6a6b 75%,#5a4a22 100%)}
+:root[data-theme="dark"] nav button.on,:root[data-theme="dark"] nav button.ver.on{background:#eaf4fa;color:#06486c;border-color:#eaf4fa}
+:root[data-theme="dark"] #bModo{background:#eaf4fa!important;color:#06486c!important}
+:root[data-theme="dark"] .btn{color:#fff;box-shadow:0 2px 0 #06486c}
+:root[data-theme="dark"] .btn.sec{color:var(--sea-d);box-shadow:none}
+:root[data-theme="dark"] .btn.sun{color:#2a1b00;box-shadow:0 2px 0 #a06a00}
+:root[data-theme="dark"] .btn.bad{background:#c8443a;box-shadow:0 2px 0 #7d241c}
+:root[data-theme="dark"] .btn.wa{background:#1fa855;box-shadow:0 2px 0 #0e6b47}
+:root[data-theme="dark"] .btn.bizum{background:#0897ad;box-shadow:0 2px 0 #05616f}
+:root[data-theme="dark"] .btn.wa.hecho{background:var(--mint-l);color:var(--ok)}
+:root[data-theme="dark"] .chips button.on{color:#fff}
+:root[data-theme="dark"] .hueco b.si-web,:root[data-theme="dark"] [style*="color:#1a8f4e"]{color:#4fdcb0!important}
+:root[data-theme="dark"] .no-web,:root[data-theme="dark"] [style*="color:#c00"]{color:#ff8a7d!important}
+:root[data-theme="dark"] [style*="color:#b06000"]{color:#ffc35a!important}
+:root[data-theme="dark"] .cuota-g.ok{background:var(--ok-l)}:root[data-theme="dark"] .cuota-g.bad{background:var(--bad-l)}
+:root[data-theme="dark"] img{filter:none}
+:root[data-theme="dark"] .enlaces a:hover{box-shadow:0 8px 22px rgba(0,0,0,.4)}
+:root[data-theme="dark"] .paso.hecho .pf{color:#06251c}
+:root[data-theme="dark"] .kpi .ico{color:var(--c)}
 </style>
 </head>
 <body>
 <div id="login" class="hidden">
+  <button class="btema btema-login" type="button" onclick="cambiarTema()">🌙</button>
   <div class="card">
     <div class="marca"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e3f3fc"/><path d="M25 8 L25 33 L12 33 Z" fill="#0a84c6"/><path d="M27 12 L27 33 L37 33 Z" fill="#ffb627"/><path d="M8 37 q4-3 8 0 t8 0 t8 0 t8 0" stroke="#22c1c3" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
       <div><h2>Windsurf Club SP</h2><span class="muted">Zona de socios</span></div></div>
@@ -184,7 +230,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
     <div class="top">
       <div class="logo"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="rgba(255,255,255,.18)"/><path d="M25 8 L25 33 L12 33 Z" fill="#fff"/><path d="M27 12 L27 33 L37 33 Z" fill="#ffd27a"/><path d="M8 37 q4-3 8 0 t8 0 t8 0 t8 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
         <div><h1>Windsurf Club SP</h1><small id="rol"></small></div></div>
-      <span class="who" id="who"></span><button class="btn small hidden" id="bModo" onclick="cambiarModo()" style="background:#fff;color:var(--sea-d);box-shadow:none;margin-right:6px"></button><button class="btn small" id="bSalir" style="background:rgba(255,255,255,.2);box-shadow:none">Salir</button>
+      <span class="who" id="who"></span><button class="btn small hidden" id="bModo" onclick="cambiarModo()" style="background:#fff;color:var(--sea-d);box-shadow:none;margin-right:6px"></button><button class="btema" type="button" onclick="cambiarTema()">🌙</button><button class="btn small" id="bSalir" style="background:rgba(255,255,255,.2);box-shadow:none">Salir</button>
     </div>
     <nav id="nav"></nav>
   </header>
