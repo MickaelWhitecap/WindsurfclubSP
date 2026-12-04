@@ -1778,7 +1778,13 @@ async function vUso(){
   $('#main').innerHTML='<div class="card"><p class="muted">Cargando…</p></div>';
   const {data,error}=await sb.rpc('uso_web_resumen'); if(error){ aviso(errorES(error.message)); return; }
   if(S.vista!=='uso') return;
-  const todas=data||[], filas=todas.filter(f=>f.socio_id), ajenas=todas.filter(f=>!f.socio_id), soc=filas.filter(f=>!f.es_gestor), sem=Date.now()-7*86400e3;
+  const todas=data||[], porSocio={};
+  todas.filter(f=>f.socio_id).forEach(f=>{ const k=Number(f.socio_id), a=porSocio[k]; if(!a){ porSocio[k]={...f,vistas_30:{...(f.vistas_30||{})}}; return; }
+    if(new Date(f.alta)<new Date(a.alta)) a.alta=f.alta;
+    if(f.ultimo_acceso&&(!a.ultimo_acceso||new Date(f.ultimo_acceso)>new Date(a.ultimo_acceso))) a.ultimo_acceso=f.ultimo_acceso;
+    a.entradas_30+=f.entradas_30; a.es_gestor=a.es_gestor||f.es_gestor; a.confirmado=a.confirmado||f.confirmado;
+    Object.entries(f.vistas_30||{}).forEach(([k2,v])=>a.vistas_30[k2]=(a.vistas_30[k2]||0)+Number(v)); });
+  const filas=Object.values(porSocio).sort((x,y)=>new Date(y.alta)-new Date(x.alta)), ajenas=todas.filter(f=>!f.socio_id), soc=filas.filter(f=>!f.es_gestor), sem=Date.now()-7*86400e3;
   const conAcceso=new Set(filas.filter(f=>f.socio_id).map(f=>Number(f.socio_id)));
   const sinAcceso=activos().filter(s=>!conAcceso.has(s.id));
   const vistas={}; soc.forEach(f=>Object.entries(f.vistas_30||{}).forEach(([k,v])=>vistas[k]=(vistas[k]||0)+Number(v)));
@@ -1790,7 +1796,7 @@ async function vUso(){
     <div class="kpi k3"><div class="ico">${ICO.espera}</div><span>Han entrado esta semana</span><b>${soc.filter(f=>f.ultimo_acceso&&new Date(f.ultimo_acceso)>sem).length}</b><span>socios distintos</span></div>
     <div class="kpi k4"><div class="ico">${ICO.entradas}</div><span>Entradas en 30 días</span><b>${soc.reduce((a,f)=>a+f.entradas_30,0)}</b><span>sin contar a la junta</span></div>
   </div>
-  <div class="card"><h2>Altas en la web (${conAcceso.size} socios)</h2><p class="muted" style="margin-top:-6px">Solo cuentan las cuentas cuyo email es de un socio${filas.length>conAcceso.size?` (hay ${filas.length} cuentas porque algún socio tiene más de una)`:''}. De la más reciente a la más antigua. Una entrada es cada vez que abre la web con su acceso (últimos 30 días). Hasta el 24/11/2026 solo se sabe el día del alta y el del último acceso, y cuentan como una entrada cada uno. Lo más visto se registra desde el 25/11/2026.</p>
+  <div class="card"><h2>Altas en la web (${conAcceso.size} socios)</h2><p class="muted" style="margin-top:-6px">Socios con acceso a la web, del más reciente al más antiguo.</p>
     <div class="tablewrap"><table><tr><th>Alta</th><th>Socio</th><th>Último acceso</th><th>Entradas</th><th>Lo que más mira</th></tr>
     ${filas.map(f=>{const s=f.socio_id?S.socio[f.socio_id]:null; return `<tr><td>${new Date(f.alta).toLocaleDateString('es-ES')}</td><td>${s?`<a href="#" onclick="ficha(${s.id});return false">${s.numero} · ${esc(s.nombre)}</a>`:`<span class="tag warn">no coincide con ningún socio</span><br><span class="muted">${esc(f.email)}</span>`}${f.es_gestor?' <span class="tag">junta</span>':''}${f.confirmado?'':' <span class="tag warn">sin confirmar el email</span>'}</td><td>${haceTxt(f.ultimo_acceso)}</td><td>${f.entradas_30}</td><td>${masVisto(f.vistas_30)}</td></tr>`;}).join('')}</table></div></div>
   <div class="card"><h2>Qué miran los socios</h2><p class="muted" style="margin-top:-6px">Veces que se abre cada apartado en los últimos 30 días, sin contar a la junta.</p>
