@@ -488,6 +488,7 @@ async function cargar(){
   ]);
   Object.assign(S,{socios,naves,huecos,cuotas,pagos,tarifas,campanas,mensajes,comunicados,sugerencias});
   { const {data}=await sb.from('saldos_favor').select('*'); S.saldos=data||[]; }
+  { const {data,error}=await sb.from('tutelas').select('*').order('id'); S.tutelas=data||[]; S.tutelasOk=!error; }
   S.tablon = await q(sb.from('tablon_nave').select('*').order('fecha',{ascending:false}));
   [S.boletin, S.boletinLeidos] = await Promise.all([q(sb.from('comunicados_junta').select('*').order('fecha',{ascending:false})), q(sb.from('comunicados_leidos').select('comunicado_id,socio_id'))]);
   await cargarVot();
@@ -507,6 +508,11 @@ async function cargar(){
   S.socio = Object.fromEntries(socios.map(s=>[s.id,s]));
   await cargarFotos();
 }
+// Tutelas: padre, madre o tutor que gestiona la ficha de un socio menor (hasta que cumple 18)
+const mayorDeEdad = s => { if(!s||!s.fecha_nacimiento) return false; const d=new Date(s.fecha_nacimiento+'T00:00:00'); d.setFullYear(d.getFullYear()+18); return d<=new Date(); };
+const tutelaVigente = t => { const h=hoy(); return t.desde<=h && (!t.hasta||t.hasta>=h) && !mayorDeEdad(S.socio?.[t.tutelado_socio_id]); };
+const tuteladosVigentes = () => new Set((S.tutelas||[]).filter(tutelaVigente).map(t=>t.tutelado_socio_id));
+function elegirFicha(id){ S.fichaSel=id; vYo(); window.scrollTo(0,0); }
 function usar(v){ try{ sb.rpc('registrar_uso',{p_vista:v}).then(()=>{},()=>{}); }catch(e){} }
 // Pestañas del socio: primero en las que puede hacer algo, luego las de solo consulta
 const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club']];
@@ -637,6 +643,7 @@ function ficha(id){
     <label>Notas</label><textarea id="f_notas" rows="2">${esc(s.notas)}</textarea>
     <div class="flex" style="margin-top:12px"><button class="btn" onclick="guardarSocio(${id})">Guardar</button>
       ${id&&s.estado==='activo'?`<button class="btn sun" onclick="verComoSocio(${id})">Ver como lo ve el socio</button><button class="btn sec" onclick="darBaja(${id})">Dar de baja</button>`:''}</div>
+    ${id?seccionTutela(id):''}
     ${id?`
     <h3>Huecos</h3>${hs.length?hs.map(h=>`<div class="flex">${esc(h.nave)} · ${esc(h.codigo)} ${h.cesion?'<span class="tag warn">cesión, no paga</span>':''}<button class="btn sec small" onclick="liberar(${h.id},${id})">Liberar</button></div>`).join(''):'<p class="muted">Sin hueco (patio).</p>'}
     <div class="flex" style="margin-top:8px"><select id="nuevoHueco" class="grow"><option value="">Asignar un hueco libre…</option>${S.huecos.filter(h=>!h.socio_id).map(h=>`<option value="${h.id}">${esc(S.nave[h.nave_id].nombre)} · ${esc(h.codigo)}</option>`).join('')}</select><button class="btn small" onclick="asignar(${id})">Asignar</button></div>
@@ -648,6 +655,44 @@ function ficha(id){
     <h3>Historial</h3>${hist.map(h=>`<p><span class="muted">${fecha(h.fecha)} · ${esc(h.evento)}</span><br>${esc(h.detalle)}</p>`).join('')||'<p class="muted">Sin notas.</p>'}
     <div class="flex"><input id="nuevaNota" class="grow" placeholder="Añadir una nota"><button class="btn small" onclick="nota(${id})">Añadir</button></div>`:''}`;
   if(!dlg.open) dlg.showModal();
+}
+// ---------- Tutor de un socio menor (junta) ----------
+const MEDIOS_CONS=[['','Sin apuntar todavía'],['papel firmado','Papel firmado'],['correo electrónico','Correo electrónico'],['en persona','En persona'],['web','Web']];
+function seccionTutela(id){
+  if(!S.tutelasOk) return '';
+  const s=S.socio[id], mias=(S.tutelas||[]).filter(t=>t.tutelado_socio_id===id), deEl=(S.tutelas||[]).filter(t=>t.tutor_socio_id===id&&tutelaVigente(t));
+  const nom=i=>{ const x=S.socio[i]; return x?`nº ${x.numero??'—'} · ${esc(x.nombre)}`:'socio '+i; };
+  const fila=t=>`<div class="flex" style="margin:6px 0"><span class="grow">Tutor: <b>${nom(t.tutor_socio_id)}</b> (${esc(t.parentesco)})<br><span class="muted" style="font-size:14px">${t.consentimiento_fecha?`Consentimiento: ${fecha(t.consentimiento_fecha)}${t.consentimiento_medio?' · '+esc(t.consentimiento_medio):''}`:'<span class="tag warn">Falta apuntar el consentimiento</span>'} · desde ${fecha(t.desde)}${t.hasta?` · hasta ${fecha(t.hasta)}`:''}${tutelaVigente(t)?'':' · <span class="tag">ya no vigente</span>'}</span></span>${tutelaVigente(t)?`<button class="btn sec small" onclick="editarTutela(${t.id})">Consentimiento</button><button class="btn sec small" onclick="quitarTutela(${t.id})">Quitar</button>`:''}</div>`;
+  const menor = s && !mayorDeEdad(s);
+  return `<h3>Tutor (socios menores)</h3>
+    ${mias.length?mias.map(fila).join(''):`<p class="muted" style="margin:4px 0">${menor?'Sin tutor. Si es menor de edad, apunta a su padre, madre o tutor: entrará con su propio correo y gestionará esta ficha hasta que cumpla 18 años.':'Es mayor de edad.'}</p>`}
+    ${deEl.length?`<p style="margin:6px 0">Es tutor de: ${deEl.map(t=>`<b>${nom(t.tutelado_socio_id)}</b>`).join(', ')}</p>`:''}
+    ${menor&&!mias.some(tutelaVigente)?`<button class="btn sec small" onclick="nuevaTutela(${id})">Añadir tutor</button>`:''}`;
+}
+async function nuevaTutela(id){
+  const ops=activos().filter(x=>x.id!==id).sort((a,b)=>(a.numero??999)-(b.numero??999)).map(x=>[x.id,`${x.numero??'—'} · ${x.nombre}`]);
+  const r=await ventana({titulo:'Añadir tutor', texto:'El tutor entrará con su propio correo y podrá ver y gestionar esta ficha hasta que el menor cumpla 18 años. Por debajo de 14 años la ley pide el consentimiento del padre, la madre o el tutor: apunta cuándo y cómo lo dio.', ok:'Añadir tutor',
+    campos:[{label:'Socio que es su tutor',opciones:[['','Elige un socio…'],...ops],obligatorio:true},{label:'Parentesco',opciones:[['padre o madre','Padre o madre'],['tutor legal','Tutor legal']],valor:'padre o madre'},{label:'Fecha del consentimiento',tipo:'date'},{label:'Cómo lo dio',opciones:MEDIOS_CONS,valor:''},{label:'Notas',ayuda:'Opcional'}]});
+  if(!r) return; const [tutor,par,cf,cm,notas]=r;
+  await q(sb.from('tutelas').insert({tutor_socio_id:Number(tutor),tutelado_socio_id:id,parentesco:par,consentimiento_fecha:cf||null,consentimiento_medio:cm||null,notas:notas||null}));
+  await log(id,'tutor',`Tutor: socio nº ${S.socio[Number(tutor)]?.numero??tutor} (${par})`);
+  await cargar(); ficha(id); refrescar(); hecho('Tutor añadido');
+}
+async function editarTutela(tid){
+  const t=S.tutelas.find(x=>x.id===tid);
+  const r=await ventana({titulo:'Consentimiento del tutor', texto:'Apunta cuándo y cómo dio el consentimiento para tratar los datos del menor.', ok:'Guardar',
+    campos:[{label:'Fecha del consentimiento',tipo:'date',valor:t.consentimiento_fecha||''},{label:'Cómo lo dio',opciones:MEDIOS_CONS,valor:t.consentimiento_medio||''},{label:'Notas',valor:t.notas||''}]});
+  if(!r) return; const [cf,cm,notas]=r;
+  await q(sb.from('tutelas').update({consentimiento_fecha:cf||null,consentimiento_medio:cm||null,notas:notas||null}).eq('id',tid));
+  await log(t.tutelado_socio_id,'tutor',`Consentimiento apuntado: ${cf?fecha(cf):'sin fecha'}${cm?' · '+cm:''}`);
+  await cargar(); ficha(t.tutelado_socio_id); hecho();
+}
+async function quitarTutela(tid){
+  const t=S.tutelas.find(x=>x.id===tid);
+  if(!await confirmar('Dejará de ver y gestionar esta ficha desde hoy. El registro se guarda como prueba del consentimiento.',{titulo:'¿Quitar este tutor?',ok:'Quitar tutor',peligro:true})) return;
+  await q(sb.from('tutelas').update({hasta:(d=>{d.setDate(d.getDate()-1);return d.toLocaleDateString('sv-SE');})(new Date())}).eq('id',tid));
+  await log(t.tutelado_socio_id,'tutor',`Se quita al tutor socio nº ${S.socio[t.tutor_socio_id]?.numero??t.tutor_socio_id}`);
+  await cargar(); ficha(t.tutelado_socio_id); refrescar(); hecho('Tutor quitado');
 }
 async function guardarSocio(id){
   const v={}; CAMPOS.forEach(([k,,t])=>{ const x=$('#f_'+k).value.trim(); v[k]= x===''?null:(t==='number'?Number(x):x); }); v.notas=$('#f_notas').value.trim()||null;
@@ -1514,9 +1559,9 @@ function ponerNumeroIcono(){
   const n=comSinLeer(S.misIdsReal||[]).length;
   (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
 }
-function avisoNac(yo,previa){
+function avisoNac(yo,previa,menor){
   if(yo.fecha_nacimiento) return '';
-  return `<div class="card aviso-camp"><h2 style="margin-bottom:6px">🎂 Completa tu fecha de nacimiento</h2><p style="margin:0 0 10px">La junta te pide que la pongas. Solo la veis tú y la junta.</p>
+  return `<div class="card aviso-camp"><h2 style="margin-bottom:6px">🎂 ${menor?`Completa la fecha de nacimiento de ${esc(yo.nombre)}`:'Completa tu fecha de nacimiento'}</h2><p style="margin:0 0 10px">${menor?'La junta la necesita para saber hasta cuándo gestionas su ficha. Solo la veis tú y la junta.':'La junta te pide que la pongas. Solo la veis tú y la junta.'}</p>
     <div class="flex"><input id="miNac" type="date" max="${hoy()}" style="max-width:220px"><button class="btn" ${previa?'disabled':`onclick="guardarMiNac(${yo.id})"`}>Guardar</button></div></div>`;
 }
 async function guardarMiNac(id){
@@ -2127,8 +2172,9 @@ function volverPanel(){ const deNaves=!!S.previaEnc&&!S.previaSocio; S.previaEnc
 const ENLACES_TIEMPO=[['🌬️','Viento','e-viento','Windguru · Sancti Petri','https://www.windguru.cz/38931'],['🌊','Mareas','e-marea','Tabla de mareas · Chiclana de la Frontera','https://tablademareas.com/es/cadiz/chiclana-de-la-frontera'],['☀️','El tiempo','e-sol','eltiempo.es · La Barrosa','https://www.eltiempo.es/chiclana-de-la-frontera-la-barrosa.html']];
 const enlacesTiempo = () => `<div class="card"><h2 style="margin-bottom:10px">Antes de salir al agua</h2><div class="enlaces">${ENLACES_TIEMPO.map(([i,t,c,d,u])=>`<a class="${c}" href="${u}" target="_blank" rel="noopener"><span class="ico-e">${i}</span><span><b>${t}</b><br><span class="muted" style="font-size:14px">${d}</span></span><span class="flecha" aria-hidden="true">›</span></a>`).join('')}</div></div>`;
 function vYo(prev){
-  const mios=S.socios.filter(x=>(S.misIds||[]).includes(x.id));
-  const yo=prev?S.socio[prev]:mios[0];
+  const tut=tuteladosVigentes();
+  const mios=S.socios.filter(x=>(S.misIds||[]).includes(x.id)).sort((a,b)=>(tut.has(a.id)-tut.has(b.id))||((a.numero??999)-(b.numero??999)));
+  const yo=prev?S.socio[prev]:(mios.find(x=>x.id===S.fichaSel)||mios[0]);
   if(!yo){ $('#main').innerHTML=`<div class="card"><h2>No encontramos tu ficha</h2><p>Tu email no coincide con el de ningún socio del club. Escribe a la junta para que lo actualicen.</p></div>`; return; }
   const hs=huecosDe(yo.id), cs=S.cuotas.filter(c=>c.socio_id===yo.id).sort((a,b)=>b.anio-a.anio);
   const ret=new URLSearchParams(location.search).get('pago');
@@ -2165,11 +2211,14 @@ function vYo(prev){
   const ms=S.mensajes.filter(m=>m.socio_id===yo.id);
   const misAvisos=`<div class="card"><h2>Mis avisos ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span></span></summary><div class="txt">${esc(m.cuerpo)}</div></details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
   if(!prev && ms.some(m=>!m.leido_en)) sb.rpc('marcar_mensajes_leidos');
-  const otros=prev?activos().filter(o=>o.id!==yo.id&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.slice(1);
-  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${avisoRet}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
+  const otros=prev?activos().filter(o=>o.id!==yo.id&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):[];
+  const esMenor=tut.has(yo.id);
+  const selFicha = !prev&&mios.length>1 ? `<div class="card selficha"><h2 style="margin-bottom:8px">Fichas que gestionas</h2><div class="flex">${mios.map(m=>`<button class="btn small${m.id===yo.id?'':' sec'}" onclick="elegirFicha(${m.id})" ${m.id===yo.id?'aria-pressed="true"':''}>${esc(m.nombre)}${tut.has(m.id)?' · menor a tu cargo':''}</button>`).join('')}</div></div>` : '';
+  const avisoMenor = esMenor ? `<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><b>Estás en la ficha de ${esc(yo.nombre)}, menor a tu cargo.</b> Como su ${prev?'tutor':'padre, madre o tutor'} puedes ver y pagar sus cuotas, leer sus avisos, poner su foto y su fecha de nacimiento.</div>` : '';
+  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${selFicha}${avisoMenor}${avisoRet}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
     ${botonesFoto(yo,!!prev)}
     <div class="row"><div><label>Email</label>${esc(yo.email)}</div><div><label>Teléfono</label>${esc(yo.telefono)}</div><div><label>Talla de licra</label>${esc(yo.talla_licra)}</div><div><label>Fecha de nacimiento</label>${yo.fecha_nacimiento?fecha(yo.fecha_nacimiento):'<span class="muted">sin poner</span>'}</div><div><label>Edad</label>${edad(yo.fecha_nacimiento)||'<span class="muted">—</span>'}</div></div>
-    <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoNac(yo,!!prev)}${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
+    <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoNac(yo,!!prev,esMenor)}${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
     <div class="card"><h2>Mis huecos</h2>${(()=>{ const l=prev?[...new Set(hs.map(h=>h.nave_id))].map(id=>{const e=(S.encargados||[]).find(x=>x.nave_id===id); return e&&{nave:S.nave[id].nombre,encargado:S.socio[e.socio_id]?.nombre,telefono:S.socio[e.socio_id]?.telefono};}).filter(Boolean):(S.misEncargados||[]); return l.length?`<p class="muted" style="margin-top:-4px">${l.map(e=>`Encargado de ${esc(e.nave)}: <b style="color:var(--ink)">${esc(e.encargado)}</b>${e.telefono?` · <a href="tel:${esc(e.telefono)}">${esc(e.telefono)}</a>`:''}`).join(' · ')}</p>`:''; })()}${hs.length?`<div class="grid-huecos">${hs.map(h=>`<div class="hueco nave ${tipoC(S.nave[h.nave_id]||{})} ${h.cesion?'ces':''}" style="cursor:default"><b>${esc(h.codigo)}</b>${esc(h.nave)}${h.cesion?'<br><span class="muted">cesión</span>':''}</div>`).join('')}</div>`:'<p class="muted">Ahora mismo no tienes hueco asignado.</p>'}</div>
     <div class="card"><h2>Mis cuotas</h2><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
     ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td><td>${c.estado==='pendiente'&&!prev?`<div class="flex"><button class="btn small" onclick="pagarTPV(${c.id},'tarjeta')">Tarjeta</button><button class="btn bizum small" onclick="pagarTPV(${c.id},'bizum')">Bizum</button></div>`:''}</td></tr>`).join('')}</table></div>
