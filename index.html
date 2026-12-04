@@ -1780,7 +1780,7 @@ async function vUso(){
   $('#main').innerHTML='<div class="card"><p class="muted">Cargando…</p></div>';
   const {data,error}=await sb.rpc('uso_web_resumen'); if(error){ aviso(errorES(error.message)); return; }
   if(S.vista!=='uso') return;
-  const filas=data||[], soc=filas.filter(f=>!f.es_gestor), sem=Date.now()-7*86400e3;
+  const todas=data||[], filas=todas.filter(f=>f.socio_id), ajenas=todas.filter(f=>!f.socio_id), soc=filas.filter(f=>!f.es_gestor), sem=Date.now()-7*86400e3;
   const conAcceso=new Set(filas.filter(f=>f.socio_id).map(f=>Number(f.socio_id)));
   const sinAcceso=activos().filter(s=>!conAcceso.has(s.id));
   const vistas={}; soc.forEach(f=>Object.entries(f.vistas_30||{}).forEach(([k,v])=>vistas[k]=(vistas[k]||0)+Number(v)));
@@ -1792,11 +1792,15 @@ async function vUso(){
     <div class="kpi k3"><div class="ico">${ICO.espera}</div><span>Han entrado esta semana</span><b>${soc.filter(f=>f.ultimo_acceso&&new Date(f.ultimo_acceso)>sem).length}</b><span>socios distintos</span></div>
     <div class="kpi k4"><div class="ico">${ICO.entradas}</div><span>Entradas en 30 días</span><b>${soc.reduce((a,f)=>a+f.entradas_30,0)}</b><span>sin contar a la junta</span></div>
   </div>
-  <div class="card"><h2>Altas en la web (${filas.length})</h2><p class="muted" style="margin-top:-6px">De la más reciente a la más antigua. Una entrada es cada vez que abre la web con su acceso (últimos 30 días). Hasta el 24/11/2026 solo se sabe el día del alta y el del último acceso, y cuentan como una entrada cada uno. Lo más visto se registra desde el 25/11/2026.</p>
+  <div class="card"><h2>Altas en la web (${conAcceso.size} socios)</h2><p class="muted" style="margin-top:-6px">Solo cuentan las cuentas cuyo email es de un socio${filas.length>conAcceso.size?` (hay ${filas.length} cuentas porque algún socio tiene más de una)`:''}. De la más reciente a la más antigua. Una entrada es cada vez que abre la web con su acceso (últimos 30 días). Hasta el 24/11/2026 solo se sabe el día del alta y el del último acceso, y cuentan como una entrada cada uno. Lo más visto se registra desde el 25/11/2026.</p>
     <div class="tablewrap"><table><tr><th>Alta</th><th>Socio</th><th>Último acceso</th><th>Entradas</th><th>Lo que más mira</th></tr>
     ${filas.map(f=>{const s=f.socio_id?S.socio[f.socio_id]:null; return `<tr><td>${new Date(f.alta).toLocaleDateString('es-ES')}</td><td>${s?`<a href="#" onclick="ficha(${s.id});return false">${s.numero} · ${esc(s.nombre)}</a>`:`<span class="tag warn">no coincide con ningún socio</span><br><span class="muted">${esc(f.email)}</span>`}${f.es_gestor?' <span class="tag">junta</span>':''}${f.confirmado?'':' <span class="tag warn">sin confirmar el email</span>'}</td><td>${haceTxt(f.ultimo_acceso)}</td><td>${f.entradas_30}</td><td>${masVisto(f.vistas_30)}</td></tr>`;}).join('')}</table></div></div>
   <div class="card"><h2>Qué miran los socios</h2><p class="muted" style="margin-top:-6px">Veces que se abre cada apartado en los últimos 30 días, sin contar a la junta.</p>
     ${top.length?top.map(([k,v])=>`<div class="usobar"><span>${esc(NOMBRE_VISTA[k]||k)}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><span class="n">${v}</span></div>`).join(''):'<p class="muted">Todavía no hay datos. Aparecerán cuando los socios entren.</p>'}</div>
+  ${ajenas.length?`<div class="card"><details><summary><b>Registros con un email que no es de ningún socio (${ajenas.length})</b></summary>
+    <p class="muted">Personas que han creado una cuenta con un email que no está en la ficha de ningún socio. No cuentan en las cifras de arriba y no ven ninguna ficha. Si es un socio con otro email, pon ese email en su ficha y pasará a contar.</p>
+    <div class="tablewrap"><table><tr><th>Fecha</th><th>Email</th><th>Email confirmado</th><th>Último acceso</th></tr>
+    ${ajenas.map(f=>`<tr><td>${new Date(f.alta).toLocaleDateString('es-ES')}</td><td>${esc(f.email)}</td><td>${f.confirmado?'Sí':'<span class="tag warn">No</span>'}</td><td>${haceTxt(f.ultimo_acceso)}</td></tr>`).join('')}</table></div></details></div>`:''}
   <div class="card"><details><summary><b>Socios sin acceso todavía (${sinAcceso.length})</b></summary>
     <p class="muted">Son los socios activos que aún no han creado su acceso con su email.</p>
     <div class="lista">${sinAcceso.map(s=>`<a href="#" onclick="ficha(${s.id});return false">${avatar(s)}<span class="num">${s.numero}</span><span class="grow"><b>${esc(s.nombre)}</b>${s.email?'':'<br><span class="muted" style="font-size:14px">sin email en su ficha</span>'}</span></a>`).join('')}</div></details></div>`;
