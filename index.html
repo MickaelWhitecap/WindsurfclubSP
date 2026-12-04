@@ -911,7 +911,7 @@ const AVISOS = {
   fuera_plazo:{t:'Cuota fuera de plazo', a:'Socios con la cuota pendiente', asunto:a=>`Tu cuota ${a.anio} está fuera de plazo`,
     cuerpo:a=>`Hola:\n\nLa campaña de cuotas ${a.anio} terminó el ${fLarga(a.fin)} y no nos consta el pago de tu cuota.${a.consecuencia?`\n\n${a.consecuencia}`:''}\n\nCómo pagar: ${a.instrucciones_pago||''}\n\nSi crees que es un error, responde a este correo.\n\nLa junta del Windsurf Club SP`}
 };
-const movil = t => { let d=String(t||'').replace(/\D/g,''); if(d.startsWith('0034')) d=d.slice(4); if(d.length===9&&/^[67]/.test(d)) return '34'+d; if(d.length===11&&d.startsWith('34')) return d; return null; };
+const movil = t => { const x=String(t||'').trim(); let d=x.replace(/\D/g,''); if(d.startsWith('00')) d=d.slice(2); else if(!x.startsWith('+')) { if(d.startsWith('0034')) d=d.slice(4); } if(!d.startsWith('34')&&(x.startsWith('+')||x.startsWith('00'))&&d.length>=8&&d.length<=15) return d; /* extranjero: +49…, 0049… */ if(d.length===9&&/^[67]/.test(d)) return '34'+d; if(d.length===11&&d.startsWith('34')) return d; return null; };
 const extraWA = (a,s) => { const c=S.cuotas.find(x=>x.socio_id===s.id&&x.anio===a.anio&&x.tipo==='anual'); return (c&&c.estado==='pendiente'?`\n\nTu cuota ${a.anio}: ${eur(c.importe-c.descuento)} (socio nº ${s.numero}).`:''); };
 const SMS = {
   apertura:'Windsurf Club SP: abierta la campaña de cuotas {anio} hasta el {fin}. Tu cuota: {importe} EUR. Paga en la web del club con tarjeta, Bizum o transferencia.',
