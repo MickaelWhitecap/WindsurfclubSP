@@ -118,6 +118,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .nave .cab h2{margin:0;color:var(--c)}.nave .badge{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px}
 .grid-huecos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid-huecos.global{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.hueco b.si-web{display:inline;font-size:13px;color:#1a8f4e}.no-web{color:#c0392b;font-weight:700}.cuota-g{margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:12.5px}.hueco .cuota-g b{display:inline;font-size:13px;color:var(--ink)}.cuota-g.ok{background:#e6f7ee}.cuota-g.warn{background:var(--sun-l)}.cuota-g.bad{background:#fdecec}
 .hueco{overflow-wrap:anywhere}
+.mat{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--ink);white-space:pre-line}.matd{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}.matd summary{cursor:pointer;font-weight:700;color:var(--sea)}.matd textarea{width:100%;box-sizing:border-box}
 .conf{margin-top:8px;padding:8px;border-radius:10px;font-size:13.5px;line-height:1.35;background:var(--bg);color:var(--ink)}.conf.si{background:var(--ok-l)}.conf.no{background:var(--bad-l)}.conf label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:700;cursor:pointer;margin:0;color:var(--ink);font-size:14px}.conf input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ok)}.conf .lnk{background:none;border:0;padding:0;margin-top:6px;color:var(--sea);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.conf .lnk:disabled{color:var(--muted);cursor:default}.mk{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px}.mk.si{background:var(--ok-l);color:var(--ok)}.mk.no{background:var(--bad-l);color:var(--bad)}.mk.pend{background:var(--bg);color:var(--muted)}
 .hueco{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:9px 10px;font-size:13px;cursor:pointer;background:var(--card);line-height:1.3;transition:transform .1s}
 .hueco:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
@@ -524,13 +525,26 @@ const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.
 const huecosTxt = id => huecosDe(id).map(h=>`${h.nave} ${h.codigo}${h.cesion?' (cesión)':''}`).join(', ');
 // Confirmación de huecos: el socio dice si ocupa de verdad cada hueco suyo
 const fCorta = d => new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
-const marcaConf = h => !h.socio_id ? '' : h.confirmacion==='si' ? `<br><span class="mk si" title="Confirmado el ${fCorta(h.confirmado_en)}">✓ Confirmado</span>` : h.confirmacion==='no' ? `<br><span class="mk no" title="${esc(h.confirmacion_nota||'')}">⚠ Dice que no${h.confirmacion_nota?': «'+esc(h.confirmacion_nota)+'»':''}</span>` : '<br><span class="mk pend">Sin confirmar</span>';
+const matTxt = h => h.socio_id&&h.material ? `<br><span class="mat">📦 ${esc(h.material)}</span>` : '';
+const marcaConf = h => !h.socio_id ? '' : h.confirmacion==='si' ? `<br><span class="mk si" title="Confirmado el ${fCorta(h.confirmado_en)}">✓ Confirmado</span>${matTxt(h)}` : h.confirmacion==='no' ? `<br><span class="mk no" title="${esc(h.confirmacion_nota||'')}">⚠ Dice que no${h.confirmacion_nota?': «'+esc(h.confirmacion_nota)+'»':''}</span>` : '<br><span class="mk pend">Sin confirmar</span>';
 function recuentoConf(hs){ const oc=hs.filter(h=>h.socio_id); return {oc:oc.length, si:oc.filter(h=>h.confirmacion==='si').length, no:oc.filter(h=>h.confirmacion==='no').length}; }
 function cajaConf(h,prev){
   const dis='', pv=prev?',1':'';
   if(h.confirmacion==='no') return `<div class="conf no"><strong style="color:var(--bad)">⚠ Has avisado de que no es así.</strong>${h.confirmacion_nota?`<br><span class="muted">«${esc(h.confirmacion_nota)}»</span>`:''}<br><span class="muted">La junta lo revisará.</span><br><button class="lnk" ${dis} onclick="responderHueco(${h.id},null${pv})">Deshacer</button></div>`;
   const si=h.confirmacion==='si';
-  return `<div class="conf ${si?'si':''}"><label class="chk"><input type="checkbox" ${si?'checked':''} ${dis} onchange="${prev?'this.checked=!this.checked;':''}responderHueco(${h.id},${prev?`'si'`:`this.checked?'si':null`}${pv})"><span>Este hueco lo ocupo yo</span></label>${si?`<span class="muted">Confirmado el ${fCorta(h.confirmado_en)}</span>`:`<button class="lnk" ${dis} onclick="responderHueco(${h.id},'no'${pv})">No es así</button>`}</div>`;
+  return `<div class="conf ${si?'si':''}"><label class="chk"><input type="checkbox" ${si?'checked':''} ${dis} onchange="${prev?'this.checked=!this.checked;':''}responderHueco(${h.id},${prev?`'si'`:`this.checked?'si':null`}${pv})"><span>Este hueco lo ocupo yo</span></label>${si?`<span class="muted">Confirmado el ${fCorta(h.confirmado_en)}</span>${cajaMat(h,prev)}`:`<button class="lnk" ${dis} onclick="responderHueco(${h.id},'no'${pv})">No es así</button>`}</div>`;
+}
+function cajaMat(h,prev){
+  const t=h.material||'';
+  return `<details class="matd" ${t?'':'open'}><summary>${t?'📦 Material de este hueco':'📦 Falta describir el material'}</summary><label for="mat${h.id}" style="margin:8px 0 4px;font-weight:700">Describe en detalle el material de este hueco.</label><textarea id="mat${h.id}" rows="3" placeholder="Por ejemplo: tabla Starboard 120 L, vela 5,5 azul, mástil y botavara">${esc(t)}</textarea><button class="btn small" style="margin-top:6px" onclick="guardarMat(${h.id}${prev?',1':''})">Guardar</button>${h.material_en?`<br><span class="muted" style="font-size:12px">Guardado el ${fCorta(h.material_en)}</span>`:''}</details>`;
+}
+async function guardarMat(id,prev){
+  if(prev) return previa('Aquí el socio guardaría la descripción del material de este hueco.');
+  const t=($('#mat'+id).value||'').trim();
+  const {error}=await sb.rpc('guardar_material_hueco',{p_hueco:id,p_material:t});
+  if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+  const h=S.huecos.find(x=>x.id===id); if(h){ h.material=t||null; h.material_en=t?new Date().toISOString():null; }
+  vYo(); hecho('Material guardado');
 }
 async function responderHueco(id,resp,prev){
   if(prev) return previa(resp==='no'?'Aquí el socio contaría a la junta qué pasa con este hueco.':'Aquí el socio marcaría la casilla para confirmar que ocupa este hueco.', resp==='no'?'Aviso enviado a la junta':'Hueco confirmado');
