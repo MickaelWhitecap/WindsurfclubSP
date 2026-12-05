@@ -802,6 +802,7 @@ function verNavesDatos(si){ try{ localStorage.setItem('navesDatos',si?'1':'0'); 
 const botonesNaveJunta=(id,es)=>`<button class="btn sec small" onclick="cambiarEncargado(${id})">Encargado</button>${es?`<button class="btn sun small" onclick="verComoEncargado(${id})">Ver como el encargado</button>`:''}<button class="btn sec small" onclick="nuevoHueco(${id})">Añadir hueco</button>`;
 function cabNavesJunta(datos){
   return `<div class="card"><h2 style="margin-bottom:6px">Naves del club</h2>
+    <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${S.huecos.length}</b></p>
     <div class="seg" role="group" aria-label="Cómo ver las naves"><button class="${datos?'':'on'}" onclick="verNavesDatos(false)">Huecos</button><button class="${datos?'on':''}" onclick="verNavesDatos(true)">Datos de cada socio</button></div>
     <p class="muted" style="margin:10px 0 0">${datos?'Con teléfono, email, DNI, edad, registro en la web y cuotas de cada socio.':'Pulsa un hueco ocupado para abrir la ficha del socio, o uno libre para borrarlo.'}</p>
     <p style="margin:10px 0 0"><button class="btn sec small" onclick="globalTodas(true)">Abrir todas</button> <button class="btn sec small" onclick="globalTodas(false)">Cerrar todas</button></p></div>`;
