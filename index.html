@@ -836,7 +836,7 @@ async function vGlobal(){
   const sinHueco=activos().filter(x=>!S.huecos.some(h=>h.socio_id===x.id)).sort((a,b)=>a.numero-b.numero);
   const ficha1=(s,cab)=>`<div class="hueco ${s?'':'libre'}" ${s?`onclick="ficha(${s.id})"`:'style="cursor:default"'}>${cab}${s?`<span class="muted">Socio ${s.numero}</span><br><strong style="color:var(--ink)">${esc(s.nombre)}</strong><br><span class="muted">Huecos:</span> ${esc(huecosTxt(s.id)||'ninguno')}<br>📞 ${s.telefono?esc(s.telefono):'<span class="muted">sin teléfono</span>'}<br>✉️ ${s.email?esc(s.email):'<span class="muted">sin email</span>'}<br>🪪 ${s.dni?esc(s.dni):'<span class="muted">sin DNI</span>'}<br>🎂 ${edad(s.fecha_nacimiento)?edad(s.fecha_nacimiento):'<span class="no-web">Sin fecha de nacimiento</span>'}<br>${(u=>u?`🌐 <b class="si-web">Registrado en la web</b> <span class="muted">· último acceso ${haceTxt(u.ultimo_acceso)}</span>`:'🌐 <span class="no-web">No registrado en la web</span>')((S.usoG||{})[s.id])}${cuotasGlobal(s.id)}`:'libre'}</div>`;
   $('#main').innerHTML=cabNavesJunta(true)+`<div class="card"><p class="muted" style="margin:0">Cada hueco con los datos de quien lo ocupa. Pulsa una viñeta para ir a la ficha del socio. Solo lo ve la junta.</p>${(()=>{const a=Math.max(...S.cuotas.map(c=>c.anio), ANIO), cs=S.cuotas.filter(c=>c.anio===a&&c.tipo==='anual'), av=new Set((S.comunicados||[]).filter(x=>!x.revisado).map(x=>x.cuota_id)), ok=cs.filter(c=>c.estado!=='pendiente').length, w=cs.filter(c=>c.estado==='pendiente'&&av.has(c.id)).length; return `<p style="margin:10px 0 0">En la web: <span class="tag ok">🌐 ${S.socios.filter(x=>x.estado==='activo'&&(S.usoG||{})[x.id]).length} registrados</span> <span class="tag bad">${S.socios.filter(x=>x.estado==='activo'&&!(S.usoG||{})[x.id]).length} sin registrar</span></p><p style="margin:6px 0 0">Cuotas ${a}: <span class="tag ok">✅ ${ok} pagadas y validadas</span> <span class="tag warn">🕒 ${w} dicen que han pagado</span> <span class="tag bad">❌ ${cs.length-ok-w} pendientes</span></p>`;})()}
-</div>`
+</div>`+cardMayores70()
   + S.naves.slice().sort((a,b)=>a.id-b.id).map(n=>{
     const hs=S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=ord(a.codigo),y=ord(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');});
     const oc=hs.filter(h=>h.socio_id).length, ab=A.has(n.id), en=(S.encargados||[]).find(e=>e.nave_id===n.id), es=en&&S.socio[en.socio_id];
@@ -844,6 +844,14 @@ async function vGlobal(){
       <div class="encargado">${es?`${avatar(es)}<span><span class="muted" style="font-size:13px">Encargado de la nave</span><br><b>${esc(es.nombre)}</b> <span class="muted">· socio ${es.numero}${es.telefono?' · '+esc(es.telefono):''}</span></span>`:'<span class="muted">Sin encargado asignado.</span>'}</div>
       <div class="plegable ${ab?'':'hidden'}"><div class="grid-huecos global">${hs.map(h=>ficha1(S.socio[h.socio_id],`<b>${esc(h.codigo)}${h.cesion?' <span class="tag">cesión</span>':''}</b>${h.socio_id?marcaConf(h).replace('<br>','')+'<br>':''}`)).join('')}</div></div></div>`;}).join('')
   + `<div class="card"><h2>Socios sin hueco <span class="tag">${sinHueco.length}</span></h2>${sinHueco.length?`<div class="grid-huecos global">${sinHueco.map(s=>ficha1(s,'')).join('')}</div>`:'<p class="muted">Todos los socios tienen hueco.</p>'}</div>`;
+}
+// Solo junta: socios de 70 años o más, calculado con la fecha de nacimiento (siempre al día)
+function cardMayores70(){
+  const act=activos(), sinF=act.filter(s=>!edad(s.fecha_nacimiento)).length;
+  const m=act.map(s=>({s,e:parseInt(edad(s.fecha_nacimiento))})).filter(x=>x.e>=70).sort((a,b)=>b.e-a.e||a.s.numero-b.s.numero);
+  return `<div class="card"><h2>👴 Socios de 70 años o más <span class="tag">${m.length}</span></h2>
+    ${m.length?m.map(x=>`<a href="#" onclick="ficha(${x.s.id});return false" style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none"><span class="muted" style="min-width:76px">Socio ${x.s.numero}</span><b class="grow">${esc(x.s.nombre)}</b><span>${x.e} años</span></a>`).join(''):'<p class="muted">Ninguno con los datos que hay.</p>'}
+    <p class="muted" style="margin:10px 0 0">${sinF?`Ojo: ${sinF} de ${act.length} socios no tienen fecha de nacimiento, así que puede haber más. `:''}Se calcula sola cada día. Solo lo ve la junta.</p></div>`;
 }
 // Estado de las cuotas del socio: año de la campaña y atrasos pendientes
 function cuotasNorm(ids){ // cuotas de la campaña y atrasos, desde los datos de la junta
