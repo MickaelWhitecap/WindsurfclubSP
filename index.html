@@ -1776,6 +1776,7 @@ async function vMapa(){
   const encN=await encargadosNum(); if(S.vista!=='mapa') return;
   naves.sort((a,b)=>a.id-b.id);
   $('#main').innerHTML = `${S.previaSocio?bannerPrevia():''}<div class="card"><h2 style="margin-bottom:6px">Las naves del club</h2>
+    <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${(data||[]).length}</b></p>
     <p class="muted" style="margin:0">Aquí ves cómo están repartidos los huecos y el número del socio que ocupa cada uno. ${mios.length?`Los tuyos están marcados en color: ${mios.map(r=>`<b style="color:var(--ink)">${esc(r.nave)}, hueco ${esc(r.codigo)}</b>`).join(', ')}.`:'Ahora mismo no tienes hueco.'} Si quieres un hueco libre, apúntate a la lista de espera escribiendo a la junta desde «Sugerencias». <b style="color:var(--ink)">Pulsa el nombre de una nave para ver sus huecos.</b></p>
     <p style="margin:10px 0 0"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p></div>
   ${htmlNavesDesplegables(naves,encN)}`;
