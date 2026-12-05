@@ -96,7 +96,7 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--li
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sea);box-shadow:0 0 0 3px var(--sky)}
 label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px}
-.seg{display:inline-flex;border:2px solid var(--sea);border-radius:12px;overflow:hidden;margin-top:6px}.seg button{background:var(--card);color:var(--sea);border:0;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}.seg button.on{background:var(--sea);color:#fff}.seg.c4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.seg.c4 button{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:2px solid var(--sea);border-radius:12px;overflow:hidden;margin-top:6px}.seg button{background:var(--card);color:var(--sea);border:0;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}.seg button.on{background:var(--sea);color:#fff}.seg.c4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.seg.c3{grid-template-columns:repeat(3,1fr)}.seg.c3 button{padding:9px 6px;font-size:15px}.seg.c4 button{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .btn{background:var(--sea);color:#fff;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 2px 0 var(--sea-d)}
 .btn:hover{filter:brightness(1.07)}.btn.sec{background:var(--sky);color:var(--sea-d);box-shadow:none}.btn.sun{background:var(--sun);color:#3b2600;box-shadow:0 2px 0 #d48f00}
 #tic{position:fixed;inset:auto 0 24px 0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);border:0;padding:12px 20px;border-radius:14px;background:var(--ok);color:#fff;font-weight:800;font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;text-align:center;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;pointer-events:none}#tic.ve{opacity:1;transform:none}#tic small{display:block;font-weight:600;font-size:13px;opacity:.9}#tic:popover-open{display:block}:root[data-theme="dark"] #tic{color:#06251c}
@@ -464,7 +464,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['validar','Validaciones'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['uso','Uso de la web']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -598,11 +598,11 @@ function resumen(){
     <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p>
     ${porNave.map(({n,oc})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="n">${oc} / ${n.capacidad}</span></div>`).join('')}
   </div>
-  <div class="card"><h2>Socios sin hueco (${sinHueco.length})</h2>
-    <p class="muted">En patio o pendientes de asignar.</p>
-    <div class="lista">${sinHueco.map(s=>`<a href="#" onclick="ficha(${s.id});return false">${avatar(s)}<span class="num">${s.numero}</span><span><b>${esc(s.nombre)}</b>${s.notas?`<br><span class="muted" style="font-size:14px">${esc(s.notas)}</span>`:''}</span></a>`).join('')}</div>
-  </div>
-  ${pend.length?`<div class="card"><h2>Cuotas ${anio} pendientes</h2><div class="lista">${pend.map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
+  <div class="card"><h2>Para revisar</h2><div class="lista">
+    <a href="#" onclick="localStorage.setItem('navesDatos','1');ir('naves');return false"><span class="grow"><b>${sinHueco.length} socio${sinHueco.length===1?'':'s'} sin hueco</b><br><span class="muted" style="font-size:14px">En patio o pendientes de asignar. Están al final de «Naves» → «Datos de cada socio».</span></span><span class="tag">Ver</span></a>
+    <a href="#" onclick="ir('cuotas');return false"><span class="grow"><b>${pend.length} cuota${pend.length===1?'':'s'} ${anio} pendiente${pend.length===1?'':'s'}</b><br><span class="muted" style="font-size:14px">${eur(pend.reduce((a,c)=>a+Number(c.importe)-Number(c.descuento),0))} por cobrar. La lista está en «Cuotas y cobros».</span></span><span class="tag ${pend.length?'warn':'ok'}">Ver</span></a>
+    <a href="#" onclick="ir('espera');return false"><span class="grow"><b>${S.espera.filter(e=>e.estado==='esperando').length} en lista de espera</b><br><span class="muted" style="font-size:14px">${(n=>n===1?'1 socio pide':n+' socios piden')(S.espera.filter(e=>e.tipo==='interna'&&e.estado==='esperando').length)} otro hueco.</span></span><span class="tag">Ver</span></a>
+  </div></div>`;
 }
 
 // ---------- Socios ----------
@@ -615,7 +615,7 @@ function vSocios(){
   $('#main').innerHTML = `<div class="card">
     <div class="flex"><h2 class="grow" style="margin:0">Socios (${lista.length})</h2><button class="btn sun small" onclick="elegirVistaSocio()">Ver como un socio</button>
       <select id="fVer" style="width:auto"><option value="activo">Activos</option><option value="baja">Bajas</option><option value="todos">Todos</option></select>
-      <button class="btn" onclick="ficha(null)" ${activos().length>=175?'disabled title="El club ya tiene 175 socios"':''}>Nuevo socio</button></div>
+      <button class="btn sec" onclick="descargarExcel()">⬇️ Descargar a Excel</button><button class="btn" onclick="ficha(null)" ${activos().length>=175?'disabled title="El club ya tiene 175 socios"':''}>Nuevo socio</button></div>
     <input id="fBus" placeholder="Buscar por nombre, número, email, DNI o hueco" style="margin:12px 0" value="${esc(filtro)}">
     <div class="tablewrap"><table><thead><tr><th data-o="numero">Nº</th><th data-o="nombre">Nombre</th><th>Huecos</th><th>Teléfono</th><th>Cuota ${anio}</th></tr></thead><tbody>
     ${lista.map(s=>`<tr class="click" onclick="ficha(${s.id})"><td><span class="num">${s.numero??''}</span></td><td><span class="pname">${avatar(s)}<span>${esc(s.nombre)}${s.estado==='baja'?' <span class="tag bad">baja</span>':''}</span></span></td><td>${esc(huecosTxt(s.id))||'<span class="muted">sin hueco</span>'}</td><td>${esc(s.telefono)}</td><td>${s.estado==='activo'?estadoTag(cuotaAnual(s.id,anio)):''}</td></tr>`).join('')}
@@ -643,7 +643,7 @@ function ficha(id){
     <div class="flex" style="margin-top:8px"><select id="nuevoHueco" class="grow"><option value="">Asignar un hueco libre…</option>${S.huecos.filter(h=>!h.socio_id).map(h=>`<option value="${h.id}">${esc(S.nave[h.nave_id].nombre)} · ${esc(h.codigo)}</option>`).join('')}</select><button class="btn small" onclick="asignar(${id})">Asignar</button></div>
     <h3>Cuotas</h3><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
       ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe)}${Number(c.descuento)?` <span class="muted">(−${eur(c.descuento)})</span>`:''}</td><td>${estadoTag(c)}${c.motivo_exencion?`<br><span class="muted">${esc(c.motivo_exencion)}</span>`:''}</td><td>${c.estado==='pendiente'?`<div class="flex"><button class="btn small" onclick="pagoManual(${c.id})">Anotar pago</button><button class="btn sec small" onclick="ajustarCuota(${c.id})">Descuento o exención</button></div>`:''}</td></tr>`).join('')}</table>
-    <h3>Pagos</h3>${ps.length?`<table><tr><th>Fecha</th><th>Importe</th><th>Método</th><th></th></tr>${ps.map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${eur(p.importe)}</td><td>${p.metodo}${p.notas?`<br><span class="muted" style="font-size:13px">${esc(p.notas)}</span>`:''}</td><td><button class="btn sec small" onclick="corregirPago(${p.id})">Corregir</button></td></tr>`).join('')}</table>`:'<p class="muted">Sin pagos.</p>'}
+    <h3>Pagos</h3><p class="muted" style="font-size:14px;margin-top:-4px">Las transferencias se apuntan solas al puntear el extracto del banco en «Cuotas y cobros». Aquí, «Anotar pago» es solo para el efectivo o para corregir.</p>${ps.length?`<table><tr><th>Fecha</th><th>Importe</th><th>Método</th><th></th></tr>${ps.map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${eur(p.importe)}</td><td>${p.metodo}${p.notas?`<br><span class="muted" style="font-size:13px">${esc(p.notas)}</span>`:''}</td><td><button class="btn sec small" onclick="corregirPago(${p.id})">Corregir</button></td></tr>`).join('')}</table>`:'<p class="muted">Sin pagos.</p>'}
     ${saldoFicha(id)}
     <h3>Avisos enviados</h3>${S.mensajes.filter(m=>m.socio_id===id).map(m=>`<p><span class="muted">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'WhatsApp',email:'correo',web:'web'}[m.canal]}${m.por_sms?' + SMS':''} · ${m.leido_en?'leído':'sin leer'}</span><br>${esc(m.asunto)}</p>`).join('')||'<p class="muted">Ninguno.</p>'}
     <h3>Historial</h3>${hist.map(h=>`<p><span class="muted">${fecha(h.fecha)} · ${esc(h.evento)}</span><br>${esc(h.detalle)}</p>`).join('')||'<p class="muted">Sin notas.</p>'}
@@ -802,6 +802,7 @@ function verNavesDatos(si){ try{ localStorage.setItem('navesDatos',si?'1':'0'); 
 const botonesNaveJunta=(id,es)=>`<button class="btn sec small" onclick="cambiarEncargado(${id})">Encargado</button>${es?`<button class="btn sun small" onclick="verComoEncargado(${id})">Ver como el encargado</button>`:''}<button class="btn sec small" onclick="nuevoHueco(${id})">Añadir hueco</button>`;
 function cabNavesJunta(datos){
   return `<div class="card"><h2 style="margin-bottom:6px">Naves del club</h2>
+    <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${S.huecos.length}</b></p>
     <div class="seg" role="group" aria-label="Cómo ver las naves"><button class="${datos?'':'on'}" onclick="verNavesDatos(false)">Huecos</button><button class="${datos?'on':''}" onclick="verNavesDatos(true)">Datos de cada socio</button></div>
     <p class="muted" style="margin:10px 0 0">${datos?'Con teléfono, email, DNI, edad, registro en la web y cuotas de cada socio.':'Pulsa un hueco ocupado para abrir la ficha del socio, o uno libre para borrarlo.'}</p>
     <p style="margin:10px 0 0"><button class="btn sec small" onclick="globalTodas(true)">Abrir todas</button> <button class="btn sec small" onclick="globalTodas(false)">Cerrar todas</button></p></div>`;
@@ -986,7 +987,7 @@ function vCampana(){
           <div class="flex"><button class="btn small" onclick="verAviso(${a.anio},'${p.k}')">Ver y enviar</button></div></div></div>`; }
       return `<div class="paso ${p.hecho?'hecho':''} ${!p.hecho&&h>=p.f?'toca':''}"><div class="pf"><b>${new Date(p.f+'T00:00:00').getDate()}</b>${new Date(p.f+'T00:00:00').toLocaleDateString('es-ES',{month:'short'})}</div><div class="grow"><h3 style="margin:0 0 2px">${p.t}</h3><p class="muted" style="margin:0 0 8px">${p.d}</p><div class="flex">${p.acc}</div></div></div>`; }).join('')}
   </div></div>
-  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px">Comprueba en el banco que el ingreso ha llegado y confírmalo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>`;}).join('')}</div></div>`:'';})()}
+  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>`;}).join('')}</div></div>`:'';})()}
   ${pend.length?`<div class="card"><h2>Pendientes de pago (${pend.length})</h2><div class="lista">${pend.sort((x,y)=>(S.socio[x.socio_id]?.numero||0)-(S.socio[y.socio_id]?.numero||0)).map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
 }
 function verAviso(anio,tipo){
@@ -997,6 +998,9 @@ function verAviso(anio,tipo){
     <label>Mensaje</label><textarea id="avC" rows="14">${esc(av.cuerpo(a))}</textarea>
     <label>Destinatarios: ${d.emails.length} emails (${av.a.toLowerCase()})</label><textarea id="avE" rows="3" readonly>${esc(d.emails.join(', '))}</textarea>
     ${d.sinEmail.length?`<p class="muted">Sin email, avisar por teléfono: ${d.sinEmail.map(s=>`${s.numero} ${esc(s.nombre)}${s.telefono?' ('+esc(s.telefono)+')':''}`).join(', ')}.</p>`:''}
+    <h3>📣 En la web, como comunicado</h3>
+    <p class="muted" style="margin-top:0">Sale en «Comunicados» de todos los socios y llega como aviso a los ${S.movilesAvisos||0} móviles que lo tienen activado.${tipo==='apertura'?'':' Lo verán todos, también los que ya han pagado: se añade una línea para que lo ignoren. Además, se guarda en «Mis avisos» de cada socio con la cuota pendiente.'}</p>
+    <div class="flex"><button class="btn sun" id="bCom" onclick="avisoComunicado(${anio},'${tipo}')">Publicar como comunicado</button><span id="bComOk" class="muted"></span></div>
     <h3>Por WhatsApp, al móvil de cada socio</h3>
     <p class="muted" style="margin-top:0">Cada botón abre WhatsApp con el mensaje ya escrito para ese socio (con su importe). Solo tienes que pulsar enviar. Los que ya hayas abierto se marcan en verde.</p>
     <div class="wa-lista">${d.socios.map(s=>{const m=movil(s.telefono); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow">${esc(s.nombre)}</span>${m?`<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-x="${esc(extraWA(a,s))}" onclick="this.href='https://wa.me/'+this.dataset.m+'?text='+encodeURIComponent($('#avC').value+this.dataset.x);this.classList.add('hecho');this.textContent='✓ Abierto';registrarWA(${anio},'${tipo}',${s.id})">WhatsApp</a>`:'<span class="muted" style="font-size:13px">sin móvil</span>'}</div>`;}).join('')}</div>
@@ -1331,6 +1335,17 @@ async function guardarMensajes(anio,tipo,ids,canal){
   for(let i=0;i<filas.length;i+=100) await q(sb.from('mensajes').upsert(filas.slice(i,i+100),{onConflict:'socio_id,anio,tipo',ignoreDuplicates:true}));
 }
 async function registrarWA(anio,tipo,id){ await guardarMensajes(anio,tipo,[id],'whatsapp'); }
+async function avisoComunicado(anio,tipo){
+  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), titulo=$('#avA').value.trim().slice(0,120);
+  let texto=$('#avC').value.trim(); if(tipo!=='apertura') texto='Si ya has pagado tu cuota, no hagas caso de este aviso.\n\n'+texto;
+  if(!await confirmar(`Lo verán los ${activos().length} socios en «Comunicados», y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`,{titulo:'¿Publicar este aviso como comunicado?',ok:'Publicar'})) return;
+  const b=$('#bCom'), o=$('#bComOk'); b.disabled=true; o.textContent='Publicando…';
+  let c; try{ [c]=await q(sb.from('comunicados_junta').insert({titulo,texto}).select('id')); }catch(e){ b.disabled=false; o.textContent=''; return; }
+  const {data,error}=await sb.functions.invoke('avisar-comunicado',{body:{id:c.id}});
+  await guardarMensajes(anio,tipo,d.socios.map(s=>s.id),'web');
+  await q(sb.from('avisos').insert({anio,tipo,destinatarios:d.socios.length})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: publicado como comunicado`);
+  await cargar(); o.textContent='¡Publicado! '+(error?'No se ha podido avisar en los móviles.':`Aviso enviado a ${data.ok} móvil${data.ok===1?'':'es'}.`); hecho('Publicado');
+}
 async function marcarAviso(anio,tipo,n){ const a=S.campanas.find(c=>c.anio===anio), nf=destinatarios(a,tipo).socios.length;
   if(!await confirmar(`¿Has enviado ya tú este correo desde tu correo (Gmail o Mail)?\n\nLa web NO envía el correo. Si dices que sí, este aviso quedará marcado como enviado y se apuntará en la ficha de ${nf} socios.`,{titulo:`¿Ya has enviado «${AVISOS[tipo].t}»?`,ok:'Sí, ya lo he enviado',cancelar:'No, todavía no'})) return;
   await guardarMensajes(anio,tipo,destinatarios(a,tipo).socios.map(s=>s.id),'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:n})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${n} emails`); dlg.close(); await cargar(); vCampana(); hecho('Guardado en la ficha de todos'); }
@@ -1785,6 +1800,27 @@ async function vEsperaSoc(){
     ${l.map(f=>`<tr ${f.mio?'style="background:var(--sun-l);font-weight:800"':''}><td>${f.posicion}</td><td>${f.mio?'Tú':f.numero!=null?'Socio '+f.numero:f.tipo==='interna'?'Socio del club':'Aspirante a socio'}</td><td>${f.prioritario?'<span class="tag warn">Prioritario</span>':fecha(f.fecha_peticion)}</td></tr>`).join('')}</table></div></div>`).join(''):'<div class="card"><p class="muted">No hay nadie esperando.</p></div>'}`;
 }
 
+// ---------- Descargar todos los datos del club a Excel (la web es la fuente; la Excel es solo una copia) ----------
+async function descargarExcel(){
+  try{
+    if(!window.XLSX) await new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>ko(new Error('No se ha podido cargar la herramienta de Excel.')); document.head.appendChild(s); });
+  }catch(e){ aviso(e.message,'No se ha podido descargar'); return; }
+  const anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO), ord=(a,b)=>(a.numero??999)-(b.numero??999)||String(a.nombre).localeCompare(b.nombre,'es');
+  const nom=id=>S.socio[id]?.nombre||'', num=id=>S.socio[id]?.numero??'';
+  const cuotaTxt=id=>{ const c=S.cuotas.find(x=>x.socio_id===id&&x.anio===anio&&x.tipo==='anual'); return c?[Number(c.importe)-Number(c.descuento||0),c.estado]:['','sin cuota']; };
+  const socios=activos().slice().sort(ord).map(s=>{ const [imp,est]=cuotaTxt(s.id); return {'Nº':s.numero,'Nombre':s.nombre,'DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Fecha de nacimiento':s.fecha_nacimiento||'','Edad':edad(s.fecha_nacimiento)||'','Fecha de alta':s.fecha_alta||'','Huecos':huecosTxt(s.id)||'patio',[`Cuota ${anio} (€)`]:imp,[`Estado cuota ${anio}`]:est,'Talla licra':s.talla_licra||'','Licencia federativa':s.licencia_federativa||'','Dirección':s.direccion||'','Notas':s.notas||''}; });
+  const oc=c=>{const m=/^\d+$/.test(c); return m?[0,Number(c),'']:[1,0,c];};
+  const huecos=S.naves.slice().sort((a,b)=>a.id-b.id).flatMap(n=>S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=oc(a.codigo),y=oc(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');}).map(h=>({'Nave':n.nombre,'Hueco':h.codigo,'Nº socio':h.socio_id?num(h.socio_id):'','Socio':h.socio_id?nom(h.socio_id):'libre','Cesión (no paga)':h.cesion?'sí':''})));
+  const cuotas=S.cuotas.slice().sort((a,b)=>b.anio-a.anio||(num(a.socio_id)||999)-(num(b.socio_id)||999)).map(c=>({'Año':c.anio,'Nº socio':num(c.socio_id),'Socio':nom(c.socio_id),'Concepto':c.tipo,'Importe (€)':Number(c.importe),'Descuento (€)':Number(c.descuento||0),'A pagar (€)':Number(c.importe)-Number(c.descuento||0),'Estado':c.estado,'Motivo descuento':c.motivo_exencion||''}));
+  const pagos=S.pagos.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>({'Fecha':p.fecha,'Nº socio':num(p.socio_id),'Socio':nom(p.socio_id),'Importe (€)':Number(p.importe),'Cómo':p.metodo||'','Notas':p.notas||''}));
+  const espera=(S.espera||[]).map(e=>({'Lista':e.tipo==='interna'?'Socios (otro hueco)':'Aspirantes','Prioritario':e.prioritario?'sí':'','Fecha de petición':e.fecha_peticion||'','Nº socio':e.socio_id?num(e.socio_id):'','Nombre':e.nombre||'','Pide':e.nave_solicitada||'','Estado':e.estado||'','Notas':e.notas||''}));
+  const bajas=S.socios.filter(s=>s.estado==='baja').sort(ord).map(s=>({'Nombre':s.nombre,'Fecha de baja':s.fecha_baja||'','DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Notas':s.notas||''}));
+  const wb=XLSX.utils.book_new();
+  [['Socios',socios],['Huecos',huecos],['Cuotas',cuotas],['Pagos',pagos],['Lista de espera',espera],['Bajas',bajas]].forEach(([n,l])=>{ const ws=XLSX.utils.json_to_sheet(l.length?l:[{'':'Sin datos'}]); ws['!cols']=Object.keys(l[0]||{'':1}).map(k=>({wch:Math.min(40,Math.max(8,k.length+2,...l.map(f=>String(f[k]??'').length+1)))})); XLSX.utils.book_append_sheet(wb,ws,n); });
+  XLSX.writeFile(wb,`Club_SP_datos_${hoy()}.xlsx`);
+  hecho('Excel descargada');
+}
+
 // ---------- Comunicación (junta): Comunicados, Votaciones, Sugerencias y Tablones en una sola pestaña ----------
 const SUB_COM=[['comunicados','📣 Comunicados'],['votaciones','🗳️ Votaciones'],['sugerencias','💡 Sugerencias'],['tablon','📌 Tablones de naves']];
 function cabComunicacion(k){
@@ -1809,6 +1845,16 @@ SUB_CUO.forEach(([k])=>{ const f={campana:vCampana,cuotas:vCuotas}[k], w=functio
   if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabCuotas(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='campana')); }
   return r; };
   ({campana:()=>vCampana=w,cuotas:()=>vCuotas=w})[k](); });
+
+// ---------- Resumen (junta): Resumen, Validaciones y Uso de la web en una sola pestaña ----------
+function cabResumen(k){
+  const n=(S.cambios||[]).filter(c=>c.estado==='pendiente').length;
+  const subs=[['resumen','📊 Resumen'],['validar','✅ Validaciones'+(n?` <span class="tag warn">${n}</span>`:'')],['uso','🌐 Uso de la web']];
+  return `<div class="card" id="cabSub"><div class="seg c4 c3" role="group" aria-label="Apartados">${subs.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div></div>`;
+}
+[['resumen',()=>resumen,f=>resumen=f],['validar',()=>vValidar,f=>vValidar=f],['uso',()=>vUso,f=>vUso=f]].forEach(([k,get,set])=>{ const f=get();
+  const poner=()=>{ if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k&&!document.getElementById('cabSub')){ $('#main').insertAdjacentHTML('afterbegin',cabResumen(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='resumen')); } };
+  set(function(...a){ const r=f.apply(this,a); poner(); if(r&&r.then) r.then(poner); return r; }); });
 
 // ---------- Uso de la web (solo junta) ----------
 const NOMBRE_VISTA={yo:'Mi ficha',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
