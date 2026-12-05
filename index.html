@@ -118,6 +118,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .nave .cab h2{margin:0;color:var(--c)}.nave .badge{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px}
 .grid-huecos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid-huecos.global{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.hueco b.si-web{display:inline;font-size:13px;color:#1a8f4e}.no-web{color:#c0392b;font-weight:700}.cuota-g{margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:12.5px}.hueco .cuota-g b{display:inline;font-size:13px;color:var(--ink)}.cuota-g.ok{background:#e6f7ee}.cuota-g.warn{background:var(--sun-l)}.cuota-g.bad{background:#fdecec}
 .hueco{overflow-wrap:anywhere}
+.fotosl{display:inline-block;margin-top:4px;font-weight:700;font-size:13px;color:var(--sea)}.galh{margin-top:8px}.galh .adjmin img{cursor:zoom-in;width:110px;height:110px}.galv{display:grid;gap:10px;margin-top:6px}.galv img{width:100%;border-radius:12px;display:block;background:var(--sky);min-height:120px}
 .mat{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--ink);white-space:pre-line}.matd{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.matd summary{cursor:pointer;font-weight:800;font-size:16px;color:var(--sea);padding:4px 0}.matl{display:block;margin:12px 0 4px;font-size:17px;font-weight:800;color:var(--ink)}.math{margin:0 0 8px;font-size:14px;color:var(--muted)}.matd textarea{width:100%;box-sizing:border-box;min-height:150px;font-size:17px;line-height:1.45;padding:12px 14px;border:2px solid var(--sea);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical}.matv{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);font-size:15px;white-space:pre-line}.grid-huecos.mios{grid-template-columns:1fr}
 .conf{margin-top:8px;padding:8px;border-radius:10px;font-size:13.5px;line-height:1.35;background:var(--bg);color:var(--ink)}.conf.si{background:var(--ok-l)}.conf.no{background:var(--bad-l)}.conf label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:700;cursor:pointer;margin:0;color:var(--ink);font-size:14px}.conf input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ok)}.conf .lnk{background:none;border:0;padding:0;margin-top:6px;color:var(--sea);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.conf .lnk:disabled{color:var(--muted);cursor:default}.mk{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px}.mk.si{background:var(--ok-l);color:var(--ok)}.mk.no{background:var(--bad-l);color:var(--bad)}.mk.pend{background:var(--bg);color:var(--muted)}
 .hueco{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:9px 10px;font-size:13px;cursor:pointer;background:var(--card);line-height:1.3;transition:transform .1s}
@@ -525,7 +526,7 @@ const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.
 const huecosTxt = id => huecosDe(id).map(h=>`${h.nave} ${h.codigo}${h.cesion?' (cesión)':''}`).join(', ');
 // Confirmación de huecos: el socio dice si ocupa de verdad cada hueco suyo
 const fCorta = d => new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
-const matTxt = h => h.socio_id&&h.material ? `<br><span class="mat">📦 ${esc(h.material)}</span>` : '';
+const matTxt = h => (h.socio_id&&h.material ? `<br><span class="mat">📦 ${esc(h.material)}</span>` : '') + (h.socio_id&&(h.fotos_material||[]).length ? `<br><a href="#" class="fotosl" onclick="event.stopPropagation();verFotosHueco(${h.id});return false">📷 Ver ${h.fotos_material.length===1?'1 foto':h.fotos_material.length+' fotos'}</a>` : '');
 const marcaConf = h => !h.socio_id ? '' : h.confirmacion==='si' ? `<br><span class="mk si" title="Confirmado el ${fCorta(h.confirmado_en)}">✓ Confirmado</span>${matTxt(h)}` : h.confirmacion==='no' ? `<br><span class="mk no" title="${esc(h.confirmacion_nota||'')}">⚠ Dice que no${h.confirmacion_nota?': «'+esc(h.confirmacion_nota)+'»':''}</span>` : '<br><span class="mk pend">Sin confirmar</span>';
 function recuentoConf(hs){ const oc=hs.filter(h=>h.socio_id); return {oc:oc.length, si:oc.filter(h=>h.confirmacion==='si').length, no:oc.filter(h=>h.confirmacion==='no').length}; }
 function cajaConf(h,prev){
@@ -536,7 +537,45 @@ function cajaConf(h,prev){
 }
 function cajaMat(h,prev){
   const t=h.material||'';
-  return `${t?`<div class="matd"><b style="display:block;font-size:16px;color:var(--ink)">📦 Material de este hueco</b><div class="matv">${esc(t)}</div></div>`:''}<details class="matd" ${t?'':'open'}><summary>${t?'✏️ Cambiar el material':'📦 Falta describir el material'}</summary><label for="mat${h.id}" class="matl">Describe en detalle el material de este hueco.</label><p class="math">Por ejemplo: tabla (marca y litros), velas (tamaño y color), mástil, botavara, aleta, foil, arnés…</p><textarea id="mat${h.id}" rows="6" placeholder="Escribe aquí tu material">${esc(t)}</textarea><button class="btn" style="margin-top:10px;width:100%;font-size:17px;padding:12px" onclick="guardarMat(${h.id}${prev?',1':''})">💾 Guardar el material</button>${h.material_en?`<p class="muted" style="font-size:13px;margin:8px 0 0">Guardado el ${fCorta(h.material_en)}</p>`:''}</details>`;
+  return `${t?`<div class="matd"><b style="display:block;font-size:16px;color:var(--ink)">📦 Material de este hueco</b><div class="matv">${esc(t)}</div></div>`:''}<details class="matd" ${t?'':'open'}><summary>${t?'✏️ Cambiar el material':'📦 Falta describir el material'}</summary><label for="mat${h.id}" class="matl">Describe en detalle el material de este hueco.</label><p class="math">Por ejemplo: tabla (marca y litros), velas (tamaño y color), mástil, botavara, aleta, foil, arnés…</p><textarea id="mat${h.id}" rows="6" placeholder="Escribe aquí tu material">${esc(t)}</textarea><button class="btn" style="margin-top:10px;width:100%;font-size:17px;padding:12px" onclick="guardarMat(${h.id}${prev?',1':''})">💾 Guardar el material</button>${h.material_en?`<p class="muted" style="font-size:13px;margin:8px 0 0">Guardado el ${fCorta(h.material_en)}</p>`:''}</details>${cajaFotos(h,prev)}`;
+}
+// Fotos del material: hasta 4 por hueco (las ven el socio, el encargado de la nave y la junta)
+const fotosH = h => (h.fotos_material||[]).map(Number).sort();
+const imgsHueco = (h,quitar) => `<div class="gal galh">${fotosH(h).map(n=>`<span class="adjmin"><img data-adj="hueco/${h.id}/${n}.jpg" alt="Foto ${n}" onclick="verFoto(this)">${quitar?`<button title="Quitar esta foto" onclick="${quitar}(${h.id},${n})">✕</button>`:''}</span>`).join('')}</div>`;
+function cajaFotos(h,prev){
+  const l=fotosH(h);
+  return `<div class="matd"><b style="display:block;font-size:16px;color:var(--ink)">📷 Fotos del material <span class="muted" style="font-weight:400;font-size:14px">(${l.length} de 4)</span></b>${l.length?imgsHueco(h,prev?'previaFotoH':'quitarFotoH'):'<p class="math" style="margin:6px 0 0">Haz fotos de tu material dentro del hueco. Solo las ves tú, el encargado de la nave y la junta.</p>'}${l.length<4?`<button class="btn sec" style="margin-top:10px;width:100%;font-size:16px;padding:11px" onclick="${prev?'previaFotoH()':`subirFotosH(${h.id})`}">📷 ${l.length?'Añadir otra foto':'Añadir fotos'}</button>`:''}</div>`;
+}
+function previaFotoH(){ previa('Aquí el socio añadiría o quitaría fotos de su material (hasta 4 por hueco).','Fotos guardadas'); }
+function subirFotosH(id){
+  const h=S.huecos.find(x=>x.id===id); if(!h) return;
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true; inp.style.display='none'; document.body.appendChild(inp);
+  inp.onchange=async()=>{ const fs=[...inp.files]; inp.remove(); if(!fs.length) return;
+    const usados=fotosH(h), libres=[1,2,3,4].filter(n=>!usados.includes(n)), nuevos=[];
+    if(fs.length>libres.length) aviso(`Solo caben ${libres.length===1?'1 foto más':libres.length+' fotos más'}. Se suben las primeras.`);
+    for(const f of fs.slice(0,libres.length)){ const n=libres[nuevos.length];
+      try{ const blob=await reducirFoto(f); const {error}=await sb.storage.from('adjuntos').upload(`hueco/${id}/${n}.jpg`,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}); if(!error){ nuevos.push(n); delete S.adjUrl[`hueco/${id}/${n}.jpg`]; } }catch(e){} }
+    if(!nuevos.length){ aviso('No se ha podido subir la foto. Prueba otra vez.','No se ha guardado'); return; }
+    const todas=[...usados,...nuevos];
+    const {error}=await sb.rpc('guardar_fotos_hueco',{p_hueco:id,p_fotos:todas});
+    if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+    h.fotos_material=todas; vYo(); hecho(nuevos.length===1?'Foto guardada':'Fotos guardadas');
+  };
+  inp.click();
+}
+async function quitarFotoH(id,n){
+  if(!await confirmar('La foto se borrará.',{titulo:'¿Quitar esta foto?',ok:'Quitar'})) return;
+  const h=S.huecos.find(x=>x.id===id), resto=fotosH(h).filter(x=>x!==n);
+  const {error}=await sb.rpc('guardar_fotos_hueco',{p_hueco:id,p_fotos:resto});
+  if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+  sb.storage.from('adjuntos').remove([`hueco/${id}/${n}.jpg`]).then(()=>{},()=>{}); delete S.adjUrl[`hueco/${id}/${n}.jpg`];
+  h.fotos_material=resto; vYo(); hecho('Foto quitada');
+}
+// Junta y encargado: las fotos se cargan solo al pulsar
+function verFotosHueco(id){
+  const h=S.huecos.find(x=>x.id===id), so=h&&S.socio[h.socio_id]; if(!h) return;
+  ventana({titulo:`${S.nave[h.nave_id]?.nombre||''} · hueco ${h.codigo}`,html:`<p class="muted" style="margin-top:0">${so?`Socio ${so.numero} · ${esc(so.nombre)}`:''}</p>${h.material?`<div class="matv" style="background:var(--bg);margin-bottom:10px">📦 ${esc(h.material)}</div>`:''}<div class="galv">${fotosH(h).map(n=>`<img data-adj="hueco/${h.id}/${n}.jpg" alt="Foto ${n}">`).join('')}</div>`,ok:'Cerrar',cancelar:''});
+  setTimeout(pintarAdj,50);
 }
 async function guardarMat(id,prev){
   if(prev) return previa('Aquí el socio guardaría la descripción del material de este hueco.');
@@ -2300,6 +2339,7 @@ function vYo(prev){
     ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td><td>${c.estado==='pendiente'&&!prev?`<div class="flex"><button class="btn small" onclick="pagarTPV(${c.id},'tarjeta')">Tarjeta</button><button class="btn bizum small" onclick="pagarTPV(${c.id},'bizum')">Bizum</button></div>`:''}</td></tr>`).join('')}</table></div>
     ${ms.some(m=>!m.leido_en)?'':misAvisos}
     ${otros.length?`<p class="muted">Con este email también están: ${otros.map(o=>esc(o.nombre)).join(', ')}.</p>`:''}`;
+  pintarAdj();
 }
 </script>
 </body>
