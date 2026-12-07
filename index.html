@@ -451,8 +451,8 @@ async function comprobarPrivacidad(){
 async function iniciar(session){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = session.user.email;
-  const [g,a,b]=await Promise.all([sb.rpc('es_gestor'),sb.rpc('mis_socio_ids'),sb.rpc('mis_naves_encargado')]);
-  S.esGestor=!!g.data; S.misIdsReal=(a.data||[]).map(Number); S.misNavesReal=(b.data||[]).map(Number);
+  const [g,a,b,m]=await Promise.all([sb.rpc('es_gestor'),sb.rpc('mis_socio_ids'),sb.rpc('mis_naves_encargado'),sb.rpc('mis_menores')]);
+  S.esGestor=!!g.data; S.misIdsReal=(a.data||[]).map(Number); S.misNavesReal=(b.data||[]).map(Number); S.misMenoresReal=(m.data||[]).map(Number);
   S.presidenteReal = S.esGestor ? !!(await sb.rpc('es_presidente')).data : false;
   let modo='gestion'; try{ modo=localStorage.getItem('modo')||'gestion'; }catch(e){}
   await montar(S.esGestor && S.misIdsReal.length && modo==='socio' ? 'socio' : 'gestion', true);
@@ -466,7 +466,8 @@ async function cambiarModo(){
 async function montar(modo,entrada){
   S.gestor = S.esGestor && modo!=='socio'; S.previaEnc=null; S.previaSocio=null;
   S.presidente = S.gestor && S.presidenteReal;
-  S.misIds = S.gestor ? [] : S.misIdsReal; S.misNaves = S.gestor ? [] : S.misNavesReal;
+  S.misIds = S.gestor ? [] : S.misIdsReal; S.misNaves = S.gestor ? [] : S.misNavesReal; S.misMenores = S.gestor ? [] : (S.misMenoresReal||[]); S.fichaSel=null;
+  S.misIds = [...S.misIds.filter(i=>!S.misMenores.includes(i)), ...S.misIds.filter(i=>S.misMenores.includes(i))];
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
@@ -508,6 +509,7 @@ async function cargar(){
     S.historial = await q(sb.from('historial').select('*').order('id',{ascending:false}));
   }
   if(!S.gestor){ const {data}=await sb.rpc('encargados_de_mis_naves'); S.misEncargados=data||[]; }
+  { const {data}=await sb.from('tutores').select('*'); S.tutores=(data||[]).filter(t=>!t.hasta||t.hasta>=hoy()); }
   if(S.gestor){ S.junta = await q(sb.from('junta_cargos').select('*').order('orden').order('id')); }
   else { const {data}=await sb.rpc('junta_directiva_cargos'); S.junta=data||[]; }
   S.nave = Object.fromEntries(naves.map(n=>[n.id,n]));
@@ -742,6 +744,7 @@ function ficha(id){
     <div class="flex" style="margin-top:12px"><button class="btn" onclick="guardarSocio(${id})">Guardar</button>
       ${id&&s.estado==='activo'?`<button class="btn sun" onclick="verComoSocio(${id})">Ver como lo ve el socio</button><button class="btn sec" onclick="darBaja(${id})">Dar de baja</button>`:''}</div>
     ${id?`
+    ${fichaTutor(id)}
     <h3>Huecos</h3>${hs.length?hs.map(h=>`<div class="flex">${esc(h.nave)} · ${esc(h.codigo)} ${h.cesion?'<span class="tag warn">cesión, no paga</span>':''}${marcaConf(h).replace('<br>','')}<button class="btn sec small" onclick="liberar(${h.id},${id})">Liberar</button></div>`).join(''):'<p class="muted">Sin hueco (patio).</p>'}
     <div class="flex" style="margin-top:8px"><select id="nuevoHueco" class="grow"><option value="">Asignar un hueco libre…</option>${S.huecos.filter(h=>!h.socio_id).map(h=>`<option value="${h.id}">${esc(S.nave[h.nave_id].nombre)} · ${esc(h.codigo)}</option>`).join('')}</select><button class="btn small" onclick="asignar(${id})">Asignar</button></div>
     <h3>Cuotas</h3><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
@@ -752,6 +755,25 @@ function ficha(id){
     <h3>Historial</h3>${hist.map(h=>`<p><span class="muted">${fecha(h.fecha)} · ${esc(h.evento)}</span><br>${esc(h.detalle)}</p>`).join('')||'<p class="muted">Sin notas.</p>'}
     <div class="flex"><input id="nuevaNota" class="grow" placeholder="Añadir una nota"><button class="btn small" onclick="nota(${id})">Añadir</button></div>`:''}`;
   if(!dlg.open) dlg.showModal();
+}
+// Tutor de un socio menor: entra con su acceso y lleva también la ficha del menor
+function fichaTutor(id){
+  const tut=tutoresDe(id), men=menoresDe(id);
+  const linea=men.length?`<p>Es tutor de: ${men.map(m=>`<b>${esc(S.socio[m].nombre)}</b> (nº ${S.socio[m].numero})`).join(', ')}. Con su acceso ve y lleva también esa ficha.</p>`:'';
+  return `<h3>Tutor (si es menor de edad)</h3>${linea}${tut.length?tut.map(t=>`<div class="flex"><span class="grow">Tutor: <b>${esc(S.socio[t].nombre)}</b> (nº ${S.socio[t].numero}). Entra con su acceso y lleva esta ficha.</span><button class="btn sec small" onclick="quitarTutor(${t},${id})">Quitar</button></div>`).join(''):`<p class="muted" style="margin-top:0">Sin tutor. Si es menor, elige a su padre, madre o tutor: entrará con su propio acceso y llevará esta ficha.</p>`}
+    <div class="flex" style="margin-top:8px"><select id="nuevoTutor" class="grow"><option value="">Elegir tutor…</option>${activos().filter(x=>x.id!==id&&!tut.includes(x.id)).sort((a,b)=>a.numero-b.numero).map(x=>`<option value="${x.id}">${x.numero} · ${esc(x.nombre)}</option>`).join('')}</select><button class="btn small" onclick="ponerTutor(${id})">Poner tutor</button></div>`;
+}
+async function ponerTutor(id){
+  const t=Number($('#nuevoTutor').value); if(!t){ aviso('Elige el tutor en la lista.'); return; }
+  await q(sb.from('tutores').upsert({tutor_id:t,menor_id:id,hasta:null},{onConflict:'tutor_id,menor_id'}));
+  await log(id,'tutor',`Tutor: ${S.socio[t].nombre} (nº ${S.socio[t].numero})`);
+  await cargar(); ficha(id); hecho('Tutor guardado');
+}
+async function quitarTutor(t,id){
+  if(!await confirmar(`${S.socio[t].nombre} dejará de ver esta ficha.`,{titulo:'¿Quitar el tutor?',ok:'Quitar'})) return;
+  await q(sb.from('tutores').delete().eq('tutor_id',t).eq('menor_id',id));
+  await log(id,'tutor',`Quitado el tutor ${S.socio[t].nombre} (nº ${S.socio[t].numero})`);
+  await cargar(); ficha(id); hecho('Tutor quitado');
 }
 async function guardarSocio(id){
   const v={}; CAMPOS.forEach(([k,,t])=>{ const x=$('#f_'+k).value.trim(); v[k]= x===''?null:(t==='number'?Number(x):x); }); v.notas=$('#f_notas').value.trim()||null;
@@ -1655,9 +1677,9 @@ function ponerNumeroIcono(){
   const n=comSinLeer(S.misIdsReal||[]).length;
   (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
 }
-function avisoNac(yo,previa){
+function avisoNac(yo,previa,menor){
   if(yo.fecha_nacimiento) return '';
-  return `<div class="card aviso-camp"><h2 style="margin-bottom:6px">🎂 Completa tu fecha de nacimiento</h2><p style="margin:0 0 10px">La junta te pide que la pongas. Solo la veis tú y la junta.</p>
+  return `<div class="card aviso-camp"><h2 style="margin-bottom:6px">🎂 ${menor?`Completa la fecha de nacimiento de ${esc(yo.nombre)}`:'Completa tu fecha de nacimiento'}</h2><p style="margin:0 0 10px">La junta te pide que la pongas. Solo la veis ${menor?'su tutor':'tú'} y la junta.</p>
     <div class="flex"><input id="miNac" type="date" max="${hoy()}" style="max-width:220px"><button class="btn" ${previa?'disabled':`onclick="guardarMiNac(${yo.id})"`}>Guardar</button></div></div>`;
 }
 async function guardarMiNac(id){
@@ -2405,7 +2427,7 @@ function elegirVistaSocio(){
   if(!dlg.open) dlg.showModal();
 }
 function verComoSocio(id){
-  dlg.close(); S.previaSocio=id; S.previaEnc=null;
+  dlg.close(); S.previaSocio=id; S.previaEnc=null; S.fichaSel=null;
   const nv=[...new Set((S.encargados||[]).filter(e=>e.socio_id===id).map(e=>e.nave_id))];
   $('#rol').textContent='Vista previa: zona de socio'; $('#nav').innerHTML=navHTML(tabsSocio(nv.length, navesTablon().ver.length)); irPrevia('yo');
 }
@@ -2419,9 +2441,16 @@ function volverPanel(){ const deNaves=!!S.previaEnc&&!S.previaSocio; S.previaEnc
 // Enlaces útiles para salir a navegar (se abren en otra pestaña)
 const ENLACES_TIEMPO=[['🌬️','Viento','e-viento','Windguru · Sancti Petri','https://www.windguru.cz/38931'],['🌊','Mareas','e-marea','Tabla de mareas · Chiclana de la Frontera','https://tablademareas.com/es/cadiz/chiclana-de-la-frontera'],['☀️','El tiempo','e-sol','eltiempo.es · La Barrosa','https://www.eltiempo.es/chiclana-de-la-frontera-la-barrosa.html']];
 const enlacesTiempo = () => `<div class="card"><h2 style="margin-bottom:10px">Antes de salir al agua</h2><div class="enlaces">${ENLACES_TIEMPO.map(([i,t,c,d,u])=>`<a class="${c}" href="${u}" target="_blank" rel="noopener"><span class="ico-e">${i}</span><span><b>${t}</b><br><span class="muted" style="font-size:14px">${d}</span></span><span class="flecha" aria-hidden="true">›</span></a>`).join('')}</div></div>`;
+// Menores a cargo: el padre, madre o tutor ve y administra su ficha con su propio acceso
+const menoresDe = id => (S.tutores||[]).filter(t=>t.tutor_id===id).map(t=>t.menor_id).filter(m=>S.socio[m]&&S.socio[m].estado==='activo');
+const tutoresDe = id => (S.tutores||[]).filter(t=>t.menor_id===id).map(t=>t.tutor_id).filter(m=>S.socio[m]);
+function verFicha(id){ S.fichaSel=id; vYo(S.previaSocio||undefined); window.scrollTo(0,0); }
 function vYo(prev){
   const mios=S.socios.filter(x=>(S.misIds||[]).includes(x.id));
-  const yo=prev?S.socio[prev]:mios[0];
+  const base=prev?S.socio[prev]:mios.find(x=>!(S.misMenores||[]).includes(x.id))||mios[0];
+  const menores=base?(prev?menoresDe(prev):(S.misMenores||[])).map(i=>S.socio[i]).filter(Boolean):[];
+  const sel=menores.find(m=>m.id===S.fichaSel);
+  const yo=sel||base, esMenor=!!sel;
   if(!yo){ $('#main').innerHTML=`<div class="card"><h2>No encontramos tu ficha</h2><p>Tu email no coincide con el de ningún socio del club. Escribe a la junta para que lo actualicen.</p></div>`; return; }
   const hs=huecosDe(yo.id), cs=S.cuotas.filter(c=>c.socio_id===yo.id).sort((a,b)=>b.anio-a.anio);
   const ret=new URLSearchParams(location.search).get('pago');
@@ -2440,7 +2469,7 @@ function vYo(prev){
     let pasos='';
     if(!c || c.estado==='pendiente'){
       const puede = c && !prev;
-      pasos = `<h3>Cómo pagar mi cuota${c?`: ${eur(imp)}`:''}</h3>
+      pasos = `<h3>Cómo pagar ${esMenor?'su':'mi'} cuota${c?`: ${eur(imp)}`:''}</h3>
         ${c?'':`<p class="muted" style="margin-top:0">Importe aproximado: ${eur(imp)}. Tu cuota exacta y los botones de pago aparecerán aquí el ${fLarga(camp.inicio)}.</p>`}
         <div class="formas">
           <div class="forma"><b>Opción 1 · Tarjeta o Bizum</b><p class="muted">Pagas al momento y tu cuota queda pagada sola.</p>
@@ -2457,15 +2486,18 @@ function vYo(prev){
     avisoCamp=`<div class="card aviso-camp" id="campCard"><h2 style="margin-bottom:6px">${tit}</h2><p style="margin:0 0 8px">${linea}</p>${pasos}${(!c||c.estado==='pendiente')&&camp.consecuencia?`<p class="muted" style="margin:14px 0 0;font-size:14px">Si no se paga antes del ${fLarga(camp.fin)}: ${esc(camp.consecuencia)}</p>`:''}</div>`;
   }
   const ms=S.mensajes.filter(m=>m.socio_id===yo.id);
-  const misAvisos=`<div class="card"><h2>Mis avisos ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span></span></summary><div class="txt">${esc(m.cuerpo)}</div></details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
-  if(!prev && ms.some(m=>!m.leido_en)) sb.rpc('marcar_mensajes_leidos');
-  const otros=prev?activos().filter(o=>o.id!==yo.id&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.slice(1);
-  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${avisoRet}${resumenFalta(yo,hs,cuotaPend,prev)}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
+  const misAvisos=`<div class="card"><h2>${esMenor?'Sus avisos':'Mis avisos'} ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span></span></summary><div class="txt">${esc(m.cuerpo)}</div></details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
+  if(!prev && ms.some(m=>!m.leido_en)) sb.rpc('marcar_mensajes_leidos_de',{p_socio:yo.id}).then(r=>{ if(r.error) sb.rpc('marcar_mensajes_leidos'); });
+  const enCargo=new Set([base.id,...menores.map(m=>m.id)]);
+  const otros=prev?activos().filter(o=>!enCargo.has(o.id)&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.filter(o=>!enCargo.has(o.id));
+  const selector=menores.length?`<div class="card"><h2 style="margin-bottom:8px">Fichas que llevas</h2><div class="chips" style="margin:0">${[base,...menores].map(x=>`<button class="${x.id===yo.id?'on':''}" onclick="verFicha(${x.id===base.id?'null':x.id})">${x.id===base.id?'Mi ficha':`${esc(x.nombre)} · nº ${x.numero}`}</button>`).join('')}</div></div>`:'';
+  const avisoMenor=esMenor?`<div class="card aviso-camp"><b>Estás en la ficha de ${esc(yo.nombre)}</b> (socio nº ${yo.numero}), menor a tu cargo. Desde aquí pagas su cuota, pones su foto y su fecha de nacimiento, y lees sus avisos.</div>`:'';
+  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${selector}${avisoMenor}${avisoRet}${resumenFalta(yo,hs,cuotaPend,prev)}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
     ${botonesFoto(yo,!!prev)}
     <div class="row"><div><label>Email</label>${esc(yo.email)}</div><div><label>Teléfono</label>${esc(yo.telefono)}</div><div><label>Talla de licra</label>${esc(yo.talla_licra)}</div><div><label>Fecha de nacimiento</label>${yo.fecha_nacimiento?fecha(yo.fecha_nacimiento):'<span class="muted">sin poner</span>'}</div><div><label>Edad</label>${edad(yo.fecha_nacimiento)||'<span class="muted">—</span>'}</div></div>
     <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
-    <div class="card" id="misHuecos"><h2>Mis huecos</h2>${(()=>{ const l=prev?[...new Set(hs.map(h=>h.nave_id))].map(id=>{const e=(S.encargados||[]).find(x=>x.nave_id===id); return e&&{nave:S.nave[id].nombre,encargado:S.socio[e.socio_id]?.nombre,telefono:S.socio[e.socio_id]?.telefono};}).filter(Boolean):(S.misEncargados||[]); return l.length?`<p class="muted" style="margin-top:-4px">${l.map(e=>`Encargado de ${esc(e.nave)}: <b style="color:var(--ink)">${esc(e.encargado)}</b>${e.telefono?` · <a href="tel:${esc(e.telefono)}">${esc(e.telefono)}</a>`:''}`).join(' · ')}</p>`:''; })()}${hs.length?`<p style="margin:0 0 10px">Marca la casilla de cada hueco que ocupas de verdad. Si algo no es así, pulsa «No es así» y la junta lo revisará.</p><div class="grid-huecos mios">${hs.map(h=>`<div id="hueco${h.id}" class="hueco nave ${tipoC(S.nave[h.nave_id]||{})} ${h.cesion?'ces':''}" style="cursor:default;font-size:15px"><b>${esc(h.codigo)}</b>${esc(h.nave)}${h.cesion?'<br><span class="muted">cesión</span>':''}${cajaConf(h,prev)}</div>`).join('')}</div>`:'<p class="muted">Ahora mismo no tienes hueco asignado.</p>'}</div>
-    <div class="card"><h2>Mis cuotas</h2><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
+    <div class="card" id="misHuecos"><h2>${esMenor?'Sus huecos':'Mis huecos'}</h2>${(()=>{ const l=prev?[...new Set(hs.map(h=>h.nave_id))].map(id=>{const e=(S.encargados||[]).find(x=>x.nave_id===id); return e&&{nave:S.nave[id].nombre,encargado:S.socio[e.socio_id]?.nombre,telefono:S.socio[e.socio_id]?.telefono};}).filter(Boolean):(S.misEncargados||[]); return l.length?`<p class="muted" style="margin-top:-4px">${l.map(e=>`Encargado de ${esc(e.nave)}: <b style="color:var(--ink)">${esc(e.encargado)}</b>${e.telefono?` · <a href="tel:${esc(e.telefono)}">${esc(e.telefono)}</a>`:''}`).join(' · ')}</p>`:''; })()}${hs.length?`<p style="margin:0 0 10px">Marca la casilla de cada hueco que ocupas de verdad. Si algo no es así, pulsa «No es así» y la junta lo revisará.</p><div class="grid-huecos mios">${hs.map(h=>`<div id="hueco${h.id}" class="hueco nave ${tipoC(S.nave[h.nave_id]||{})} ${h.cesion?'ces':''}" style="cursor:default;font-size:15px"><b>${esc(h.codigo)}</b>${esc(h.nave)}${h.cesion?'<br><span class="muted">cesión</span>':''}${cajaConf(h,prev)}</div>`).join('')}</div>`:'<p class="muted">Ahora mismo no tienes hueco asignado.</p>'}</div>
+    <div class="card"><h2>${esMenor?'Sus cuotas':'Mis cuotas'}</h2><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
     ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td><td>${c.estado==='pendiente'&&!prev?`<div class="flex"><button class="btn small" onclick="pagarTPV(${c.id},'tarjeta')">Tarjeta</button><button class="btn bizum small" onclick="pagarTPV(${c.id},'bizum')">Bizum</button></div>`:''}</td></tr>`).join('')}</table></div>
     ${ms.some(m=>!m.leido_en)?'':misAvisos}
     ${otros.length?`<p class="muted">Con este email también están: ${otros.map(o=>esc(o.nombre)).join(', ')}.</p>`:''}`;
