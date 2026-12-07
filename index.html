@@ -161,6 +161,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .wa-fila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.wa-fila:last-child{border-bottom:0}
 .btn.wa{background:#25d366;box-shadow:0 2px 0 #128c7e;text-decoration:none;white-space:nowrap}.btn.wa.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}
 .avisos details{border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.regd summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.regd summary::-webkit-details-marker{display:none}.regd summary:after{content:"▼";display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;font-size:15px;flex:none}.regd[open] summary:after{content:"▲"}.regd h3{margin:18px 0 6px}
 .avisos details.nuevo{border-color:var(--sun)}.avisos details.nuevo summary{background:var(--sun-l)}
 .avisos summary{display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}.avisos summary::-webkit-details-marker{display:none}
 .avisos summary:after{content:"▾";color:var(--muted)}.avisos details[open] summary:after{content:"▴"}
@@ -703,11 +704,13 @@ function resumen(){
     <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p>
     ${porNave.map(({n,oc})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="n">${oc} / ${n.capacidad}</span></div>`).join('')}
   </div>
+  <div class="card" id="regWeb"><p class="muted" style="margin:0">Cargando los socios registrados en la web…</p></div>
   <div class="card"><h2>Para revisar</h2><div class="lista">
     <a href="#" onclick="localStorage.setItem('navesDatos','1');ir('naves');return false"><span class="grow"><b>${sinHueco.length} socio${sinHueco.length===1?'':'s'} sin hueco</b><br><span class="muted" style="font-size:14px">En patio o pendientes de asignar. Están al final de «Naves» → «Datos de cada socio».</span></span><span class="tag">Ver</span></a>
     <a href="#" onclick="ir('cuotas');return false"><span class="grow"><b>${pend.length} cuota${pend.length===1?'':'s'} ${anio} pendiente${pend.length===1?'':'s'}</b><br><span class="muted" style="font-size:14px">${eur(pend.reduce((a,c)=>a+Number(c.importe)-Number(c.descuento),0))} por cobrar. La lista está en «Cuotas y cobros».</span></span><span class="tag ${pend.length?'warn':'ok'}">Ver</span></a>
     <a href="#" onclick="ir('espera');return false"><span class="grow"><b>${S.espera.filter(e=>e.estado==='esperando').length} en lista de espera</b><br><span class="muted" style="font-size:14px">${(n=>n===1?'1 socio pide':n+' socios piden')(S.espera.filter(e=>e.tipo==='interna'&&e.estado==='esperando').length)} otro hueco.</span></span><span class="tag">Ver</span></a>
   </div></div>`;
+  cargarRegistro();
 }
 
 // ---------- Socios ----------
@@ -1991,6 +1994,57 @@ function cabResumen(k){
   const poner=()=>{ if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k&&!document.getElementById('cabSub')){ $('#main').insertAdjacentHTML('afterbegin',cabResumen(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='resumen')); } };
   set(function(...a){ const r=f.apply(this,a); poner(); if(r&&r.then) r.then(poner); return r; }); });
 
+// ---------- Registro en la web por socio (solo junta). Lo usan Resumen y «Uso de la web» para que la cifra y la lista coincidan ----------
+// Registrado: tiene una cuenta confirmada con el email de su ficha (o uno adicional), entra con la cuenta de su tutor o comparte email con otro socio registrado.
+const regTok = t => (t||'').toString().normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const regLocal = e => regTok(String(e||'').split('@')[0]).replace(/[^a-z]/g,'');
+const regDia = t => new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'numeric'});
+// ¿Esta cuenta con un email ajeno parece de este socio? (nombre y apellido en el email, o email casi igual al de su ficha)
+function regParece(email,s){
+  const l=regLocal(email); if(l.length<6) return false;
+  const pal=regTok(s.nombre).replace(/\(.*?\)/g,' ').split(/[^a-zñ]+/).map(p=>p.replace(/ñ/g,'n')).filter(p=>p.length>=4);
+  if(pal.filter(p=>l.includes(p)).length>=2) return true;
+  const m=regLocal(s.email); let i=0; while(i<l.length&&i<m.length&&l[i]===m[i]) i++;
+  return i>=8;
+}
+function estadoRegistro(cuentas){
+  const act=activos().sort((a,b)=>a.numero-b.numero), porEmail={};
+  act.forEach(s=>{ const e=(s.email||'').trim().toLowerCase(); if(e) (porEmail[e]=porEmail[e]||[]).push(s); });
+  const suyas={}; // cuentas de cada socio
+  (cuentas||[]).forEach(c=>{ const ids=new Set((porEmail[(c.email||'').toLowerCase()]||[]).map(s=>s.id)); if(c.socio_id&&S.socio[c.socio_id]) ids.add(Number(c.socio_id)); ids.forEach(id=>(suyas[id]=suyas[id]||[]).push(c)); });
+  const propia=new Set(Object.keys(suyas).map(Number).filter(id=>suyas[id].some(c=>c.confirmado)));
+  const ajenas=(cuentas||[]).filter(c=>!c.socio_id&&!porEmail[(c.email||'').toLowerCase()]);
+  const reg=[], fallo=[], nada=[];
+  act.forEach(s=>{
+    const e=(s.email||'').trim().toLowerCase(), otros=(porEmail[e]||[]).filter(x=>x.id!==s.id);
+    if(propia.has(s.id)){ const c=suyas[s.id].filter(c=>c.confirmado).sort((a,b)=>new Date(a.alta)-new Date(b.alta))[0], comp=otros.filter(x=>propia.has(x.id)), tu=tutoresDe(s.id), me=menoresDe(s.id), y=l=>l.map(x=>x.numero).join(' y el ');
+      const ct=comp.filter(x=>tu.includes(x.id)), cm=comp.filter(x=>me.includes(x.id)), cr=comp.filter(x=>!tu.includes(x.id)&&!me.includes(x.id));
+      reg.push({s,nota:[ct.length?`Entra con la cuenta de su tutor, el ${y(ct)}.`:'', cm.length?`Su cuenta sirve también para el ${y(cm)}, menor a su cargo.`:'', cr.length?`Comparte cuenta con el ${y(cr)}.`:'', regDia(c.alta)===regDia(Date.now())&&new Date(c.alta)>Date.now()-86400e3?`Se ha registrado hoy a las ${new Date(c.alta).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}.`:''].filter(Boolean).join(' ')}); return; }
+    const tut=tutoresDe(s.id).map(id=>S.socio[id]).filter(t=>t&&propia.has(t.id));
+    if(tut.length){ reg.push({s,nota:`Entra con la cuenta de su tutor, el ${tut.map(t=>t.numero).join(' y el ')}.`}); return; }
+    if(otros.some(x=>propia.has(x.id))){ reg.push({s,nota:`Comparte cuenta con el ${otros.filter(x=>propia.has(x.id)).map(x=>x.numero).join(' y el ')}.`}); return; }
+    const sin=(suyas[s.id]||[]).sort((a,b)=>new Date(a.alta)-new Date(b.alta))[0];
+    const aj=ajenas.filter(c=>regParece(c.email,s)).sort((a,b)=>(b.confirmado-a.confirmado)||(new Date(b.alta)-new Date(a.alta)))[0];
+    if(aj&&(aj.confirmado||!sin)){ fallo.push({s,nota:`Seguramente entró el ${regDia(aj.alta)} con <b>${esc(aj.email)}</b>, que no es el email de su ficha (${s.email?esc(s.email):'sin email'}). La web no le enseña su ficha${aj.confirmado?'':' y además no confirmó esa cuenta'}. Si es suyo, pon ese email en su ficha.`}); return; }
+    if(sin){ fallo.push({s,nota:`Creó la cuenta el ${regDia(sin.alta)}${otros.length?` con ${esc(e)} (el mismo email que el ${otros.map(x=>x.numero).join(' y el ')})`:''} pero no pulsó el enlace del correo de confirmación.`}); return; }
+    nada.push(s);
+  });
+  return {reg,fallo,nada,total:act.length};
+}
+const regFila = (s,nota) => `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow"><a href="#" onclick="ficha(${s.id});return false"><b>${esc(s.nombre)}</b></a>${nota?`<br><span class="muted" style="font-size:13px">${nota}</span>`:''}</span></div>`;
+function htmlRegistro(r){
+  return `<details class="regd"><summary><span class="grow"><b>Socios registrados en la web: ${r.reg.length} / ${r.total}</b><br><span class="muted" style="font-size:14px;font-weight:normal">${r.total-r.reg.length} sin registrar${r.fallo.length?`: ${r.fallo.length} lo intentaron y algo falló`:''}. Pulsa para ver la lista.</span></span></summary>
+    <h3>1. Lo intentaron pero no pueden entrar (${r.fallo.length})</h3>${r.fallo.length?r.fallo.map(x=>regFila(x.s,x.nota)).join(''):'<p class="muted">Ninguno.</p>'}
+    <h3>2. No han creado cuenta (${r.nada.length})</h3><p class="muted" style="margin-top:-4px">En la web no consta ningún intento.${r.nada.some(s=>!s.email)?'':' Todos tienen email en su ficha.'} En «Uso de la web» tienes un botón de WhatsApp para recordárselo.</p>${r.nada.map(s=>regFila(s,s.email?'':'Sin email en su ficha.')).join('')||'<p class="muted">Ninguno.</p>'}
+    <h3>3. Registrados (${r.reg.length})</h3>${r.reg.map(x=>regFila(x.s,x.nota)).join('')}
+    <p class="muted" style="font-size:13px">Se calcula solo cada vez que entras. Un socio menor cuenta como registrado si su tutor lo está.</p></details>`;
+}
+async function cargarRegistro(){
+  const el=document.getElementById('regWeb'); if(!el) return;
+  const {data,error}=await sb.rpc('uso_web_resumen'); const el2=document.getElementById('regWeb'); if(!el2) return;
+  el2.innerHTML = error ? `<p class="muted">No se ha podido cargar: ${esc(errorES(error.message))}</p>` : htmlRegistro(estadoRegistro(data));
+}
+
 // ---------- Uso de la web (solo junta) ----------
 const NOMBRE_VISTA={yo:'Mi ficha',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
 const haceTxt = t => { if(!t) return '<span class="muted">nunca</span>'; const dia=x=>{const f=new Date(x); return Date.UTC(f.getFullYear(),f.getMonth(),f.getDate());}; const d=Math.round((dia(Date.now())-dia(t))/86400e3); return d<1?'hoy':d===1?'ayer':`hace ${d} días`; };
@@ -2006,17 +2060,18 @@ async function vUso(){
     Object.entries(f.vistas_30||{}).forEach(([k2,v])=>a.vistas_30[k2]=(a.vistas_30[k2]||0)+Number(v)); });
   const filas=Object.values(porSocio).sort((x,y)=>new Date(y.alta)-new Date(x.alta)), ajenas=todas.filter(f=>!f.socio_id), soc=filas.filter(f=>!f.es_gestor), sem=Date.now()-7*86400e3;
   const conAcceso=new Set(filas.filter(f=>f.socio_id).map(f=>Number(f.socio_id)));
-  const sinAcceso=activos().filter(s=>!conAcceso.has(s.id));
+  const RG=estadoRegistro(todas), regIds=new Set(RG.reg.map(x=>x.s.id)), notaFallo={}; RG.fallo.forEach(x=>notaFallo[x.s.id]=x.nota);
+  const sinAcceso=activos().filter(s=>!regIds.has(s.id)).sort((a,b)=>a.numero-b.numero);
   const vistas={}; soc.forEach(f=>Object.entries(f.vistas_30||{}).forEach(([k,v])=>vistas[k]=(vistas[k]||0)+Number(v)));
   const top=Object.entries(vistas).sort((a,b)=>b[1]-a[1]), max=top.length?top[0][1]:1;
   const masVisto = v => { const e=Object.entries(v||{}).sort((a,b)=>b[1]-a[1])[0]; return e?esc(NOMBRE_VISTA[e[0]]||e[0]):'<span class="muted">—</span>'; };
   $('#main').innerHTML = `<div class="kpis">
-    <div class="kpi k1"><div class="ico">${ICO.socios}</div><span>Socios con acceso</span><b>${conAcceso.size} / ${activos().length}</b><span>${sinAcceso.length} sin acceso todavía</span></div>
+    <div class="kpi k1"><div class="ico">${ICO.socios}</div><span>Socios con acceso</span><b>${RG.reg.length} / ${RG.total}</b><span>${sinAcceso.length} sin acceso todavía</span></div>
     <div class="kpi k2"><div class="ico">${ICO.ok}</div><span>Altas esta semana</span><b>${soc.filter(f=>new Date(f.alta)>sem).length}</b><span>últimos 7 días</span></div>
     <div class="kpi k3"><div class="ico">${ICO.espera}</div><span>Han entrado esta semana</span><b>${soc.filter(f=>f.ultimo_acceso&&new Date(f.ultimo_acceso)>sem).length}</b><span>socios distintos</span></div>
     <div class="kpi k4"><div class="ico">${ICO.entradas}</div><span>Entradas en 30 días</span><b>${soc.reduce((a,f)=>a+f.entradas_30,0)}</b><span>sin contar a la junta</span></div>
   </div>
-  <div class="card"><h2>Altas en la web (${conAcceso.size} socios)</h2><p class="muted" style="margin-top:-6px">Socios con acceso a la web, del más reciente al más antiguo.</p>
+  <div class="card"><h2>Altas en la web (${filas.length} cuentas)</h2><p class="muted" style="margin-top:-6px">Socios con acceso a la web, del más reciente al más antiguo.</p>
     <div class="tablewrap"><table><tr><th>Alta</th><th>Socio</th><th>Último acceso</th><th>Entradas</th><th>Lo que más mira</th></tr>
     ${filas.map(f=>{const s=f.socio_id?S.socio[f.socio_id]:null; return `<tr><td>${new Date(f.alta).toLocaleDateString('es-ES')}</td><td>${s?`<a href="#" onclick="ficha(${s.id});return false">${s.numero} · ${esc(s.nombre)}</a>`:`<span class="tag warn">no coincide con ningún socio</span><br><span class="muted">${esc(f.email)}</span>`}${f.es_gestor?' <span class="tag">junta</span>':''}${f.confirmado?'':' <span class="tag warn">sin confirmar el email</span>'}</td><td>${haceTxt(f.ultimo_acceso)}</td><td>${f.entradas_30}</td><td>${masVisto(f.vistas_30)}</td></tr>`;}).join('')}</table></div></div>
   <div class="card"><h2>Qué miran los socios</h2><p class="muted" style="margin-top:-6px">Veces que se abre cada apartado en los últimos 30 días, sin contar a la junta.</p>
@@ -2034,10 +2089,9 @@ async function vUso(){
     <div class="flex" style="margin-bottom:10px">${[['app','📱 En la aplicación de WhatsApp'],['web','💻 En WhatsApp Web (navegador)']].map(([k,t])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:normal"><input type="radio" name="waModo" style="width:auto" ${waModo()===k?'checked':''} onchange="localStorage.setItem('waModo','${k}')">${t}</label>`).join('')}</div>
     <button class="btn wa" id="waSig" style="width:100%;font-size:18px;padding:14px" onclick="waRegSiguiente()">▶ Mensaje al siguiente socio</button>
     <p class="muted" style="margin:6px 0 10px">Pulsa este botón, luego <b>Enviar</b> en WhatsApp, y vuelve a pulsarlo para el siguiente. Enviar lo tienes que pulsar tú: WhatsApp no deja que nadie lo haga por ti.</p>
-    <div class="wa-lista" style="max-height:480px">${sinAcceso.map(s=>{const m=movil(s.telefono), h=waRegHecho()[s.id], otro=WA_REG_OTRO_EMAIL.includes(s.numero); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow"><a href="#" onclick="ficha(${s.id});return false"><b>${esc(s.nombre)}</b></a><br><span class="muted" style="font-size:13px">${s.email?esc(s.email):'sin email en su ficha'}${otro?' · <span class="tag warn">puede que ya se registrara con otro email</span>':''}</span></span>${m&&s.email?`<a class="btn small wa${h?' hecho':''}" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-e="${esc(s.email)}" data-n="${s.numero}" onclick="waRegAbrir(this,${s.id})">${h?'✓ Hecho':'WhatsApp'}</a>`:`<span class="muted" style="font-size:13px">${m?'sin email':'sin móvil'}</span>`}</div>`;}).join('')}</div></details></div>`;
+    <div class="wa-lista" style="max-height:480px">${sinAcceso.map(s=>{const m=movil(s.telefono), h=waRegHecho()[s.id], otro=notaFallo[s.id]; return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow"><a href="#" onclick="ficha(${s.id});return false"><b>${esc(s.nombre)}</b></a><br><span class="muted" style="font-size:13px">${s.email?esc(s.email):'sin email en su ficha'}${otro?`<br><span class="tag warn">lo intentó</span> ${otro}`:''}</span></span>${m&&s.email?`<a class="btn small wa${h?' hecho':''}" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-e="${esc(s.email)}" data-n="${s.numero}" onclick="waRegAbrir(this,${s.id})">${h?'✓ Hecho':'WhatsApp'}</a>`:`<span class="muted" style="font-size:13px">${m?'sin email':'sin móvil'}</span>`}</div>`;}).join('')}</div></details></div>`;
 }
 const WA_REG_TXT='Hola. Te escribo del Windsurf Club Sancti Petri. Ya tenemos la web del club: ahí ves tu ficha, tu nave y puedes pagar la cuota 2027.\nPara entrar, regístrate con el email que diste al club: [email]\nEntra aquí: https://mickaelwhitecap.github.io/WindsurfclubSP/\nSi ya no usas ese email, contéstame y lo cambio. Un saludo, Miguel.';
-const WA_REG_OTRO_EMAIL=[73,105,155]; // registrados probablemente con un email que no es el de su ficha (4/12/2026)
 const waRegHecho = () => { try{ return JSON.parse(localStorage.getItem('waRegHecho')||'{}'); }catch(e){ return {}; } };
 const waModo = () => localStorage.getItem('waModo') || (/iPhone|iPad|Android/i.test(navigator.userAgent)?'app':'web');
 function waRegSiguiente(){
