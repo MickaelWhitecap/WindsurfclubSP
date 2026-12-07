@@ -96,6 +96,7 @@ input,select,textarea{font:inherit;padding:10px 12px;border:1.5px solid var(--li
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sea);box-shadow:0 0 0 3px var(--sky)}
 label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 14px}
+.seg{display:inline-flex;border:2px solid var(--sea);border-radius:12px;overflow:hidden;margin-top:6px}.seg button{background:var(--card);color:var(--sea);border:0;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}.seg button.on{background:var(--sea);color:#fff}.seg.c4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.seg.c3{grid-template-columns:repeat(3,1fr)}.seg.c3 button{padding:9px 6px;font-size:15px}.seg.c4 button{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .btn{background:var(--sea);color:#fff;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 2px 0 var(--sea-d)}
 .btn:hover{filter:brightness(1.07)}.btn.sec{background:var(--sky);color:var(--sea-d);box-shadow:none}.btn.sun{background:var(--sun);color:#3b2600;box-shadow:0 2px 0 #d48f00}
 #tic{position:fixed;inset:auto 0 24px 0;margin:0 auto;width:max-content;max-width:calc(100vw - 32px);border:0;padding:12px 20px;border-radius:14px;background:var(--ok);color:#fff;font-weight:800;font-size:17px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:9999;text-align:center;opacity:0;transform:translateY(12px);transition:opacity .2s,transform .2s;pointer-events:none}#tic.ve{opacity:1;transform:none}#tic small{display:block;font-weight:600;font-size:13px;opacity:.9}#tic:popover-open{display:block}:root[data-theme="dark"] #tic{color:#06251c}
@@ -117,6 +118,10 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .nave .cab h2{margin:0;color:var(--c)}.nave .badge{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-weight:800;font-size:13px}
 .grid-huecos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.grid-huecos.global{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.hueco b.si-web{display:inline;font-size:13px;color:#1a8f4e}.no-web{color:#c0392b;font-weight:700}.cuota-g{margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:12.5px}.hueco .cuota-g b{display:inline;font-size:13px;color:var(--ink)}.cuota-g.ok{background:#e6f7ee}.cuota-g.warn{background:var(--sun-l)}.cuota-g.bad{background:#fdecec}
 .hueco{overflow-wrap:anywhere}
+.fotosl{display:inline-block;margin-top:4px;font-weight:700;font-size:13px;color:var(--sea)}.galh{margin-top:8px}.galh .adjmin img{cursor:zoom-in;width:110px;height:110px}.galv{display:grid;gap:10px;margin-top:6px}.galv img{width:100%;border-radius:12px;display:block;background:var(--sky);min-height:120px}
+@keyframes parpadeo{0%,100%{opacity:1}50%{opacity:.25}}.parpadea{animation:parpadeo 1.2s ease-in-out infinite}@keyframes parpadeoBorde{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px var(--warn)}}.conf.pend{animation:parpadeoBorde 1.2s ease-in-out infinite}
+.mat{display:inline-block;margin-top:4px;font-size:12.5px;color:var(--ink);white-space:pre-line}.matd{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.matd summary{cursor:pointer;font-weight:800;font-size:16px;color:var(--sea);padding:4px 0}.matl{display:block;margin:12px 0 4px;font-size:17px;font-weight:800;color:var(--ink)}.math{margin:0 0 8px;font-size:14px;color:var(--muted)}.matd textarea{width:100%;box-sizing:border-box;min-height:150px;font-size:17px;line-height:1.45;padding:12px 14px;border:2px solid var(--sea);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical}.matv{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);font-size:15px;white-space:pre-line}.grid-huecos.mios{grid-template-columns:1fr}
+.conf{margin-top:8px;padding:8px;border-radius:10px;font-size:13.5px;line-height:1.35;background:var(--bg);color:var(--ink)}.conf.si{background:var(--ok-l)}.conf.no{background:var(--bad-l)}.conf label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:700;cursor:pointer;margin:0;color:var(--ink);font-size:14px}.conf input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;accent-color:var(--ok)}.conf .lnk{background:none;border:0;padding:0;margin-top:6px;color:var(--sea);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.conf .lnk:disabled{color:var(--muted);cursor:default}.mk{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px}.mk.si{background:var(--ok-l);color:var(--ok)}.mk.no{background:var(--bad-l);color:var(--bad)}.mk.pend{background:var(--warn-l);color:var(--warn)}
 .hueco{border:1.5px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:9px 10px;font-size:13px;cursor:pointer;background:var(--card);line-height:1.3;transition:transform .1s}
 .hueco:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .hueco b{display:block;font-size:16px;color:var(--c)}
@@ -174,6 +179,8 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .btn.bizum{background:#05c3de;box-shadow:0 2px 0 #0396ab}
 .encargado{display:flex;align-items:center;gap:4px;margin:-4px 0 14px;padding:10px 12px;border-radius:12px;background:var(--cl)}
 .aviso-camp{background:linear-gradient(120deg,var(--sun-l),var(--card));border-color:var(--sun)}
+.falta-l{list-style:none;margin:0;padding:0}.falta-l li{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line);font-size:16px}.falta-l li:first-child{border-top:0}.falta-l .fi{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--warn-l);color:var(--warn);border:2px solid var(--warn)}.falta-l li.ok .fi{background:var(--ok-l);color:var(--ok);border-color:var(--ok)}.falta-l li.ok{color:var(--muted)}.falta-l .ft{flex:1;min-width:180px}.falta-l .ft small{display:block;color:var(--muted);font-size:14px}.falta-l .fnac{display:flex;gap:8px;flex-wrap:wrap;width:100%;padding-left:42px}.falta-l .fnac input{max-width:200px}.falta-ok{background:var(--ok-l);border-color:var(--ok)}
+.ilumina{animation:parpadeoBorde 1s ease-in-out 3}
 .nave .cab .btn.sec{background:var(--card)}
 @media (max-width:600px){.who{display:none}.logo h1{font-size:18px}.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px 12px}.kpi .ico{width:32px;height:32px;margin-bottom:6px}.kpi b{font-size:21px}.kpi span{font-size:13px}.ocup{grid-template-columns:70px 1fr 60px}th,td{padding:9px 8px}}
 
@@ -464,7 +471,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['global','Global'],['validar','Validaciones'],['campana','Campaña'],['cuotas','Cuotas'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicados'],['votaciones','Votaciones'],['sugerencias','Sugerencias'],['tablon','Tablones de naves'],['uso','Uso de la web']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -511,17 +518,114 @@ async function cargar(){
 }
 function usar(v){ try{ sb.rpc('registrar_uso',{p_vista:v}).then(()=>{},()=>{}); }catch(e){} }
 // Pestañas del socio: primero en las que puede hacer algo, luego las de solo consulta
-const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club']];
+const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
 const navHTML = tabs => { let ver=false; return tabs.map(([k,t])=>{ if(k==='|'){ ver=true; return `<span class="navsep" title="Estas pestañas son solo para mirar"><span class="ojo">👁</span><span>${t.replace(' ',' <br>')}</span></span>`; } return `<button data-k="${k}"${ver?' class="ver"':''}>${t}</button>`; }).join(''); };
 function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:vGlobal,cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas})[k]();
+  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
 const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.nave[h.nave_id]?.nombre}));
 const huecosTxt = id => huecosDe(id).map(h=>`${h.nave} ${h.codigo}${h.cesion?' (cesión)':''}`).join(', ');
+// Confirmación de huecos: el socio dice si ocupa de verdad cada hueco suyo
+const fCorta = d => new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+const matTxt = h => (h.socio_id&&h.material ? `<br><span class="mat">📦 ${esc(h.material)}</span>` : '') + (h.socio_id&&(h.fotos_material||[]).length ? `<br><a href="#" class="fotosl" onclick="event.stopPropagation();verFotosHueco(${h.id});return false">📷 Ver ${h.fotos_material.length===1?'1 foto':h.fotos_material.length+' fotos'}</a>` : '');
+const marcaConf = h => !h.socio_id ? '' : h.confirmacion==='si' ? `<br><span class="mk si" title="Confirmado el ${fCorta(h.confirmado_en)}">✓ Confirmado</span>${matTxt(h)}` : h.confirmacion==='no' ? `<br><span class="mk no" title="${esc(h.confirmacion_nota||'')}">⚠ Dice que no${h.confirmacion_nota?': «'+esc(h.confirmacion_nota)+'»':''}</span>` : '<br><span class="mk pend parpadea">Sin confirmar</span>';
+function recuentoConf(hs){ const oc=hs.filter(h=>h.socio_id); return {oc:oc.length, si:oc.filter(h=>h.confirmacion==='si').length, no:oc.filter(h=>h.confirmacion==='no').length}; }
+function cajaConf(h,prev){
+  const dis='', pv=prev?',1':'';
+  if(h.confirmacion==='no') return `<div class="conf no"><strong style="color:var(--bad)">⚠ Has avisado de que no es así.</strong>${h.confirmacion_nota?`<br><span class="muted">«${esc(h.confirmacion_nota)}»</span>`:''}<br><span class="muted">La junta lo revisará.</span><br><button class="lnk" ${dis} onclick="responderHueco(${h.id},null${pv})">Deshacer</button></div>`;
+  const si=h.confirmacion==='si';
+  return `<div class="conf ${si?'si':'pend'}"><label class="chk"><input type="checkbox" ${si?'checked':''} ${dis} onchange="${prev?'this.checked=!this.checked;':''}responderHueco(${h.id},${prev?`'si'`:`this.checked?'si':null`}${pv})"><span>Este hueco lo ocupo yo</span></label>${si?`<span class="muted">Confirmado el ${fCorta(h.confirmado_en)}</span>${cajaMat(h,prev)}`:`<button class="lnk" ${dis} onclick="responderHueco(${h.id},'no'${pv})">No es así</button>`}</div>`;
+}
+function cajaMat(h,prev){
+  const t=h.material||'';
+  return `${t?`<div class="matd"><b style="display:block;font-size:16px;color:var(--ink)">📦 Material de este hueco</b><div class="matv">${esc(t)}</div></div>`:''}<details class="matd" ${t?'':'open'}><summary>${t?'✏️ Cambiar el material':'📦 Falta describir el material'}</summary><label for="mat${h.id}" class="matl">Describe en detalle el material de este hueco.</label><p class="math">Por ejemplo: tabla (marca y litros), velas (tamaño y color), mástil, botavara, aleta, foil, arnés…</p><textarea id="mat${h.id}" rows="6" placeholder="Escribe aquí tu material">${esc(t)}</textarea><button class="btn" style="margin-top:10px;width:100%;font-size:17px;padding:12px" onclick="guardarMat(${h.id}${prev?',1':''})">💾 Guardar el material</button>${h.material_en?`<p class="muted" style="font-size:13px;margin:8px 0 0">Guardado el ${fCorta(h.material_en)}</p>`:''}</details>${cajaFotos(h,prev)}`;
+}
+// Fotos del material: hasta 4 por hueco (las ven el socio, el encargado de la nave y la junta)
+const fotosH = h => (h.fotos_material||[]).map(Number).sort();
+const imgsHueco = (h,quitar) => `<div class="gal galh">${fotosH(h).map(n=>`<span class="adjmin"><img data-adj="hueco/${h.id}/${n}.jpg" alt="Foto ${n}" onclick="verFoto(this)">${quitar?`<button title="Quitar esta foto" onclick="${quitar}(${h.id},${n})">✕</button>`:''}</span>`).join('')}</div>`;
+function cajaFotos(h,prev){
+  const l=fotosH(h);
+  return `<div class="matd"><b style="display:block;font-size:16px;color:var(--ink)">📷 Fotos del material <span class="muted" style="font-weight:400;font-size:14px">(${l.length} de 4)</span></b>${l.length?imgsHueco(h,prev?'previaFotoH':'quitarFotoH'):'<p class="math" style="margin:6px 0 0">Haz fotos de tu material dentro del hueco. Solo las ves tú, el encargado de la nave y la junta.</p>'}${l.length<4?`<button class="btn sec" style="margin-top:10px;width:100%;font-size:16px;padding:11px" onclick="${prev?'previaFotoH()':`subirFotosH(${h.id})`}">📷 ${l.length?'Añadir otra foto':'Añadir fotos'}</button>`:''}</div>`;
+}
+function previaFotoH(){ previa('Aquí el socio añadiría o quitaría fotos de su material (hasta 4 por hueco).','Fotos guardadas'); }
+function subirFotosH(id){
+  const h=S.huecos.find(x=>x.id===id); if(!h) return;
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true; inp.style.display='none'; document.body.appendChild(inp);
+  inp.onchange=async()=>{ const fs=[...inp.files]; inp.remove(); if(!fs.length) return;
+    const usados=fotosH(h), libres=[1,2,3,4].filter(n=>!usados.includes(n)), nuevos=[];
+    if(fs.length>libres.length) aviso(`Solo caben ${libres.length===1?'1 foto más':libres.length+' fotos más'}. Se suben las primeras.`);
+    for(const f of fs.slice(0,libres.length)){ const n=libres[nuevos.length];
+      try{ const blob=await reducirFoto(f); const {error}=await sb.storage.from('adjuntos').upload(`hueco/${id}/${n}.jpg`,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}); if(!error){ nuevos.push(n); delete S.adjUrl[`hueco/${id}/${n}.jpg`]; } }catch(e){} }
+    if(!nuevos.length){ aviso('No se ha podido subir la foto. Prueba otra vez.','No se ha guardado'); return; }
+    const todas=[...usados,...nuevos];
+    const {error}=await sb.rpc('guardar_fotos_hueco',{p_hueco:id,p_fotos:todas});
+    if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+    h.fotos_material=todas; vYo(); hecho(nuevos.length===1?'Foto guardada':'Fotos guardadas');
+  };
+  inp.click();
+}
+async function quitarFotoH(id,n){
+  if(!await confirmar('La foto se borrará.',{titulo:'¿Quitar esta foto?',ok:'Quitar'})) return;
+  const h=S.huecos.find(x=>x.id===id), resto=fotosH(h).filter(x=>x!==n);
+  const {error}=await sb.rpc('guardar_fotos_hueco',{p_hueco:id,p_fotos:resto});
+  if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+  sb.storage.from('adjuntos').remove([`hueco/${id}/${n}.jpg`]).then(()=>{},()=>{}); delete S.adjUrl[`hueco/${id}/${n}.jpg`];
+  h.fotos_material=resto; vYo(); hecho('Foto quitada');
+}
+// Junta y encargado: las fotos se cargan solo al pulsar
+function verFotosHueco(id){
+  const h=S.huecos.find(x=>x.id===id), so=h&&S.socio[h.socio_id]; if(!h) return;
+  ventana({titulo:`${S.nave[h.nave_id]?.nombre||''} · hueco ${h.codigo}`,html:`<p class="muted" style="margin-top:0">${so?`Socio ${so.numero} · ${esc(so.nombre)}`:''}</p>${h.material?`<div class="matv" style="background:var(--bg);margin-bottom:10px">📦 ${esc(h.material)}</div>`:''}<div class="galv">${fotosH(h).map(n=>`<img data-adj="hueco/${h.id}/${n}.jpg" alt="Foto ${n}">`).join('')}</div>`,ok:'Cerrar',cancelar:''});
+  setTimeout(pintarAdj,50);
+}
+async function guardarMat(id,prev){
+  if(prev) return previa('Aquí el socio guardaría la descripción del material de este hueco.');
+  const t=($('#mat'+id).value||'').trim();
+  const {error}=await sb.rpc('guardar_material_hueco',{p_hueco:id,p_material:t});
+  if(error){ aviso(errorES(error.message),'No se ha guardado'); return; }
+  const h=S.huecos.find(x=>x.id===id); if(h){ h.material=t||null; h.material_en=t?new Date().toISOString():null; }
+  vYo(); hecho('Material guardado');
+}
+async function responderHueco(id,resp,prev){
+  if(prev) return previa(resp==='no'?'Aquí el socio contaría a la junta qué pasa con este hueco.':'Aquí el socio marcaría la casilla para confirmar que ocupa este hueco.', resp==='no'?'Aviso enviado a la junta':'Hueco confirmado');
+  let nota=null;
+  if(resp==='no'){ nota=await pedir('Este hueco no es así',{label:'Cuéntale a la junta qué pasa (opcional)',tipo:'area'},{texto:'Por ejemplo: lo ocupa otra persona, está vacío o tengo otro hueco.',ok:'Avisar a la junta'}); if(nota===null) return; }
+  const {error}=await sb.rpc('confirmar_hueco',{p_hueco:id,p_respuesta:resp,p_nota:nota||null});
+  if(error){ aviso(errorES(error.message),'No se ha guardado'); vYo(); return; }
+  const h=S.huecos.find(x=>x.id===id); if(h){ h.confirmacion=resp; h.confirmado_en=resp?new Date().toISOString():null; h.confirmacion_nota=resp==='no'?(nota||null):null; }
+  vYo(); hecho(resp==='si'?'Hueco confirmado':resp==='no'?'Aviso enviado a la junta':'Guardado');
+}
+// Resumen «Lo que te falta» al entrar en Mi ficha: une los avisos de fecha de nacimiento, huecos, material, fotos, foto de perfil, teléfono y cuota
+function irA(id){ const e=document.getElementById(id); if(!e) return; e.scrollIntoView({behavior:'smooth',block:'center'}); e.classList.remove('ilumina'); void e.offsetWidth; e.classList.add('ilumina'); const d=e.querySelector('details'); if(d) d.open=true; }
+function resumenFalta(yo,hs,cuotaPend,prev){
+  const it=[], b=(t,js)=>`<button class="btn small" onclick="${js}">${t}</button>`;
+  it.push({ok:!!yo.fecha_nacimiento, t:'Tu fecha de nacimiento', d:'Ponla aquí mismo. Solo la veis tú y la junta.', extra:yo.fecha_nacimiento?'':`<div class="fnac"><input id="miNac" type="date" max="${hoy()}"><button class="btn small" ${prev?'disabled':`onclick="guardarMiNac(${yo.id})"`}>Guardar</button></div>`});
+  if(hs.length){
+    const sinConf=hs.filter(h=>!h.confirmacion);
+    it.push({ok:!sinConf.length, t:'Confirmar tus huecos', d:`Te ${sinConf.length===1?'falta 1 hueco':'faltan '+sinConf.length+' huecos'} por confirmar.`, btn:sinConf.length&&b('Ir',`irA('hueco${sinConf[0].id}')`)});
+    const conf=hs.filter(h=>h.confirmacion==='si');
+    if(conf.length){
+      const sinMat=conf.filter(h=>!h.material), sinFot=conf.filter(h=>!(h.fotos_material||[]).length);
+      it.push({ok:!sinMat.length, t:'Describir el material de cada hueco', d:`Falta en el hueco ${sinMat.map(h=>esc(h.codigo)).join(', ')}.`, btn:sinMat.length&&b('Ir',`irA('hueco${sinMat[0].id}')`)});
+      it.push({ok:!sinFot.length, t:'Fotos del material', d:`Falta en el hueco ${sinFot.map(h=>esc(h.codigo)).join(', ')}.`, btn:sinFot.length&&b('Ir',`irA('hueco${sinFot[0].id}')`)});
+    }
+  }
+  it.push({ok:!!yo.foto_en, t:'Tu foto de perfil', d:'Para que la junta y el encargado te reconozcan.', btn:b('Poner foto',prev?"previa('Esto es la vista previa. El socio pulsa aquí para poner su foto.','Foto guardada')":`elegirFoto(${yo.id})`)});
+  it.push({ok:!!yo.telefono, t:'Tu teléfono', d:'No lo tenemos. Díselo a la junta o a tu encargado de nave.'});
+  if(cuotaPend) it.push({ok:false, t:`Pagar tu cuota ${cuotaPend.anio}`, d:`${eur(cuotaPend.imp)}, pendiente.`, btn:b('Ir',"irA('campCard')")});
+  const f=it.filter(x=>!x.ok);
+  if(!f.length) return `<div class="card falta-ok"><b>✓ Tienes todos tus datos al día.</b> Gracias.</div>`;
+  return `<div class="card aviso-camp" id="loQueFalta"><h2 style="margin-bottom:4px">📋 Lo que te falta</h2><p style="margin:0 0 6px">${f.length===1?'Solo te falta 1 cosa':`Te faltan <b>${f.length}</b> cosas`}. Pulsa en cada una para ir a rellenarla.</p>
+    <ul class="falta-l">${[...f,...it.filter(x=>x.ok)].map(x=>`<li class="${x.ok?'ok':''}"><span class="fi">${x.ok?'✓':'!'}</span><span class="ft"><b>${x.t}</b><small>${x.ok?'Hecho.':x.d}</small></span>${!x.ok&&x.btn?x.btn:''}${!x.ok&&x.extra?x.extra:''}</li>`).join('')}</ul></div>`;
+}
+function avisoConf(hs,prev){
+  const p=hs.filter(h=>!h.confirmacion).length; if(!p) return '';
+  return `<div class="card aviso-camp"><h2 style="margin-bottom:6px">📍 Confirma tus huecos</h2><p style="margin:0 0 10px">La junta está comprobando que cada hueco lo ocupa de verdad su socio. Tienes <b class="parpadea" style="display:inline-block">${p===1?'1 hueco':p+' huecos'} sin confirmar</b>. Marca la casilla en «Mis huecos», más abajo.</p><button class="btn" onclick="document.getElementById('misHuecos').scrollIntoView({behavior:'smooth'})">Ir a Mis huecos</button></div>`;
+}
 const cuotaAnual = (id,anio) => S.cuotas.find(c=>c.socio_id===id&&c.anio===anio&&c.tipo==='anual');
 const PALETA=['#0a84c6','#ff6b5b','#12b886','#f59f00','#7c5cff','#e64980','#1c7ed6','#2b8a3e'];
 const ini = n => (n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -599,11 +703,11 @@ function resumen(){
     <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p>
     ${porNave.map(({n,oc})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="n">${oc} / ${n.capacidad}</span></div>`).join('')}
   </div>
-  <div class="card"><h2>Socios sin hueco (${sinHueco.length})</h2>
-    <p class="muted">En patio o pendientes de asignar.</p>
-    <div class="lista">${sinHueco.map(s=>`<a href="#" onclick="ficha(${s.id});return false">${avatar(s)}<span class="num">${s.numero}</span><span><b>${esc(s.nombre)}</b>${s.notas?`<br><span class="muted" style="font-size:14px">${esc(s.notas)}</span>`:''}</span></a>`).join('')}</div>
-  </div>
-  ${pend.length?`<div class="card"><h2>Cuotas ${anio} pendientes</h2><div class="lista">${pend.map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
+  <div class="card"><h2>Para revisar</h2><div class="lista">
+    <a href="#" onclick="localStorage.setItem('navesDatos','1');ir('naves');return false"><span class="grow"><b>${sinHueco.length} socio${sinHueco.length===1?'':'s'} sin hueco</b><br><span class="muted" style="font-size:14px">En patio o pendientes de asignar. Están al final de «Naves» → «Datos de cada socio».</span></span><span class="tag">Ver</span></a>
+    <a href="#" onclick="ir('cuotas');return false"><span class="grow"><b>${pend.length} cuota${pend.length===1?'':'s'} ${anio} pendiente${pend.length===1?'':'s'}</b><br><span class="muted" style="font-size:14px">${eur(pend.reduce((a,c)=>a+Number(c.importe)-Number(c.descuento),0))} por cobrar. La lista está en «Cuotas y cobros».</span></span><span class="tag ${pend.length?'warn':'ok'}">Ver</span></a>
+    <a href="#" onclick="ir('espera');return false"><span class="grow"><b>${S.espera.filter(e=>e.estado==='esperando').length} en lista de espera</b><br><span class="muted" style="font-size:14px">${(n=>n===1?'1 socio pide':n+' socios piden')(S.espera.filter(e=>e.tipo==='interna'&&e.estado==='esperando').length)} otro hueco.</span></span><span class="tag">Ver</span></a>
+  </div></div>`;
 }
 
 // ---------- Socios ----------
@@ -616,7 +720,7 @@ function vSocios(){
   $('#main').innerHTML = `<div class="card">
     <div class="flex"><h2 class="grow" style="margin:0">Socios (${lista.length})</h2><button class="btn sun small" onclick="elegirVistaSocio()">Ver como un socio</button>
       <select id="fVer" style="width:auto"><option value="activo">Activos</option><option value="baja">Bajas</option><option value="todos">Todos</option></select>
-      <button class="btn" onclick="ficha(null)" ${activos().length>=175?'disabled title="El club ya tiene 175 socios"':''}>Nuevo socio</button></div>
+      <button class="btn sec" onclick="descargarExcel()">⬇️ Descargar a Excel</button><button class="btn" onclick="ficha(null)" ${activos().length>=175?'disabled title="El club ya tiene 175 socios"':''}>Nuevo socio</button></div>
     <input id="fBus" placeholder="Buscar por nombre, número, email, DNI o hueco" style="margin:12px 0" value="${esc(filtro)}">
     <div class="tablewrap"><table><thead><tr><th data-o="numero">Nº</th><th data-o="nombre">Nombre</th><th>Huecos</th><th>Teléfono</th><th>Cuota ${anio}</th></tr></thead><tbody>
     ${lista.map(s=>`<tr class="click" onclick="ficha(${s.id})"><td><span class="num">${s.numero??''}</span></td><td><span class="pname">${avatar(s)}<span>${esc(s.nombre)}${s.estado==='baja'?' <span class="tag bad">baja</span>':''}</span></span></td><td>${esc(huecosTxt(s.id))||'<span class="muted">sin hueco</span>'}</td><td>${esc(s.telefono)}</td><td>${s.estado==='activo'?estadoTag(cuotaAnual(s.id,anio)):''}</td></tr>`).join('')}
@@ -641,11 +745,11 @@ function ficha(id){
       ${id&&s.estado==='activo'?`<button class="btn sun" onclick="verComoSocio(${id})">Ver como lo ve el socio</button><button class="btn sec" onclick="darBaja(${id})">Dar de baja</button>`:''}</div>
     ${id?`
     ${fichaTutor(id)}
-    <h3>Huecos</h3>${hs.length?hs.map(h=>`<div class="flex">${esc(h.nave)} · ${esc(h.codigo)} ${h.cesion?'<span class="tag warn">cesión, no paga</span>':''}<button class="btn sec small" onclick="liberar(${h.id},${id})">Liberar</button></div>`).join(''):'<p class="muted">Sin hueco (patio).</p>'}
+    <h3>Huecos</h3>${hs.length?hs.map(h=>`<div class="flex">${esc(h.nave)} · ${esc(h.codigo)} ${h.cesion?'<span class="tag warn">cesión, no paga</span>':''}${marcaConf(h).replace('<br>','')}<button class="btn sec small" onclick="liberar(${h.id},${id})">Liberar</button></div>`).join(''):'<p class="muted">Sin hueco (patio).</p>'}
     <div class="flex" style="margin-top:8px"><select id="nuevoHueco" class="grow"><option value="">Asignar un hueco libre…</option>${S.huecos.filter(h=>!h.socio_id).map(h=>`<option value="${h.id}">${esc(S.nave[h.nave_id].nombre)} · ${esc(h.codigo)}</option>`).join('')}</select><button class="btn small" onclick="asignar(${id})">Asignar</button></div>
     <h3>Cuotas</h3><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
       ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe)}${Number(c.descuento)?` <span class="muted">(−${eur(c.descuento)})</span>`:''}</td><td>${estadoTag(c)}${c.motivo_exencion?`<br><span class="muted">${esc(c.motivo_exencion)}</span>`:''}</td><td>${c.estado==='pendiente'?`<div class="flex"><button class="btn small" onclick="pagoManual(${c.id})">Anotar pago</button><button class="btn sec small" onclick="ajustarCuota(${c.id})">Descuento o exención</button></div>`:''}</td></tr>`).join('')}</table>
-    <h3>Pagos</h3>${ps.length?`<table><tr><th>Fecha</th><th>Importe</th><th>Método</th><th></th></tr>${ps.map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${eur(p.importe)}</td><td>${p.metodo}${p.notas?`<br><span class="muted" style="font-size:13px">${esc(p.notas)}</span>`:''}</td><td><button class="btn sec small" onclick="corregirPago(${p.id})">Corregir</button></td></tr>`).join('')}</table>`:'<p class="muted">Sin pagos.</p>'}
+    <h3>Pagos</h3><p class="muted" style="font-size:14px;margin-top:-4px">Las transferencias se apuntan solas al puntear el extracto del banco en «Cuotas y cobros». Aquí, «Anotar pago» es solo para el efectivo o para corregir.</p>${ps.length?`<table><tr><th>Fecha</th><th>Importe</th><th>Método</th><th></th></tr>${ps.map(p=>`<tr><td>${fecha(p.fecha)}</td><td>${eur(p.importe)}</td><td>${p.metodo}${p.notas?`<br><span class="muted" style="font-size:13px">${esc(p.notas)}</span>`:''}</td><td><button class="btn sec small" onclick="corregirPago(${p.id})">Corregir</button></td></tr>`).join('')}</table>`:'<p class="muted">Sin pagos.</p>'}
     ${saldoFicha(id)}
     <h3>Avisos enviados</h3>${S.mensajes.filter(m=>m.socio_id===id).map(m=>`<p><span class="muted">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'WhatsApp',email:'correo',web:'web'}[m.canal]}${m.por_sms?' + SMS':''} · ${m.leido_en?'leído':'sin leer'}</span><br>${esc(m.asunto)}</p>`).join('')||'<p class="muted">Ninguno.</p>'}
     <h3>Historial</h3>${hist.map(h=>`<p><span class="muted">${fecha(h.fecha)} · ${esc(h.evento)}</span><br>${esc(h.detalle)}</p>`).join('')||'<p class="muted">Sin notas.</p>'}
@@ -686,10 +790,11 @@ async function guardarSocio(id){
   await cargar(); ficha(id); refrescar(); hecho();
 }
 async function darBaja(id){
-  if(!await confirmar('Sus huecos quedarán libres y su número podrá reasignarse.',{titulo:'¿Dar de baja a este socio?',ok:'Dar de baja',peligro:true})) return;
+  if(!await confirmar('Sus huecos quedarán libres y se le quita el número de socio, que queda libre para otro. El número antiguo se guarda en las notas de su ficha.',{titulo:'¿Dar de baja a este socio?',ok:'Dar de baja',peligro:true})) return;
   await q(sb.from('huecos').update({socio_id:null,cesion:false}).eq('socio_id',id));
-  await q(sb.from('socios').update({estado:'baja',fecha_baja:hoy()}).eq('id',id));
-  await log(id,'baja','Baja del club; huecos liberados');
+  const so=S.socio[id]||{}, nAnt=so.numero, nota=nAnt!=null?`Antiguo socio nº ${nAnt}`:null;
+  await q(sb.from('socios').update({estado:'baja',fecha_baja:hoy(),numero:null,...(nota?{notas:[so.notas,nota].filter(Boolean).join(' · ')}:{})}).eq('id',id));
+  await log(id,'baja','Baja del club; huecos liberados'+(nota?`; ${nota}, el número queda libre`:''));
   await cargar(); dlg.close(); refrescar();
 }
 async function asignar(id){ const h=Number($('#nuevoHueco').value); if(!h) return; await q(sb.from('huecos').update({socio_id:id}).eq('id',h)); const x=S.huecos.find(z=>z.id===h); await log(id,'hueco asignado',`${S.nave[x.nave_id].nombre} ${x.codigo}`); await cargar(); ficha(id); refrescar(); }
@@ -720,6 +825,7 @@ function refrescar(){ if(S.vista) ir(S.vista); }
 // ---------- Naves ----------
 function vNaves(){
   const enc = !S.gestor || !!S.previaEnc, misN = S.previaEnc || S.misNaves;
+  if(!enc && navDatos()) return vGlobal();
   const lista = enc ? S.naves.filter(n=>misN.includes(n.id)) : S.naves;
   const pendH = new Set((S.cambios||[]).filter(c=>c.estado==='pendiente'&&c.hueco_id).map(c=>c.hueco_id));
   const enP = S.previaEnc && (S.encargados||[]).find(e=>e.nave_id===S.previaEnc[0]), sP = enP && S.socio[enP.socio_id];
@@ -730,11 +836,12 @@ function vNaves(){
     const oc=hs.filter(h=>h.socio_id).length;
     const en=(S.encargados||[]).find(e=>e.nave_id===n.id), es=en&&S.socio[en.socio_id];
     const ab=(S.navAbiertas||(S.navAbiertas=new Set())).has(n.id);
-    return `<div class="card nave ${tipoC(n)}"><div class="cab"><h2 class="grow" style="cursor:pointer;white-space:nowrap" onclick="plegarNave(${n.id},this)">${esc(n.nombre)} <span class="flecha plg" style="margin-left:6px">${ab?'▲':'▼'}</span></h2><span class="badge">${oc} de ${n.capacidad} ocupados</span>
-      ${!enc?`<button class="btn sec small" onclick="cambiarEncargado(${n.id})">Encargado</button>${es?`<button class="btn sun small" onclick="verComoEncargado(${n.id})">Ver como el encargado</button>`:''}<button class="btn sec small" onclick="nuevoHueco(${n.id})">Añadir hueco</button>`:`<button class="btn sec small" onclick="proponerHueco(${n.id})">Añadir hueco</button>`}</div>
+    return `<div class="card nave ${tipoC(n)}"><div class="cab"><h2 class="grow" style="cursor:pointer;white-space:nowrap" onclick="plegarNave(${n.id},this)">${esc(n.nombre)} <span class="flecha plg" style="margin-left:6px">${ab?'▲':'▼'}</span></h2><span class="badge">${oc} de ${n.capacidad} ocupados</span><span class="badge" style="background:var(--ok-l);color:var(--ok)">✓ ${recuentoConf(hs).si} de ${oc} confirmados</span>
+      ${!enc?botonesNaveJunta(n.id,es):`<button class="btn sec small" onclick="proponerHueco(${n.id})">Añadir hueco</button>`}</div>
       ${!enc?`<div class="encargado">${es?`${avatar(es)}<span><span class="muted" style="font-size:13px">Encargado de la nave</span><br><b>${esc(es.nombre)}</b> <span class="muted">· socio ${es.numero}${es.telefono?' · '+esc(es.telefono):''}</span></span>`:`<span class="muted">Sin encargado asignado.</span>`}</div>`:''}
-      ${enc?`<p class="muted" style="font-size:13px;margin:0">Pulsa «${esc(n.nombre)}» para ver u ocultar los huecos.</p>`:''}<div class="plegable ${ab?'':'hidden'}" ${enc?'style="margin-top:12px"':''}><div class="grid-huecos">${hs.map(h=>{const s=S.socio[h.socio_id]; return `<div class="hueco ${s?'':'libre'} ${h.cesion?'ces':''}" onclick="${!enc?(s?`ficha(${s.id})`:`borrarHueco(${h.id})`):`huecoEnc(${h.id})`}" ${enc||!s?'style="cursor:pointer"':''} ${!enc&&!s?'title="Pulsa para borrar este hueco"':''}><b>${esc(h.codigo)}</b>${s?`<span class="muted">Socio ${s.numero}</span><br>${esc(s.nombre)}${h.cesion?'<br><span class="muted">cesión</span>':''}`:'libre'}${enc&&pendH.has(h.id)?'<br><span class="tag warn">por validar</span>':''}${enc&&s?`<div class="cuota-slot" data-s="${s.id}"></div>`:''}</div>`;}).join('')}</div>${!enc&&hs.some(h=>!h.socio_id)?'<p class="muted" style="font-size:13px;margin:10px 0 0">Para borrar un hueco libre, púlsalo.</p>':''}${!enc?'<p class="muted" style="font-size:13px;margin:6px 0 0">La capacidad es siempre ocupados + libres: cambia sola al añadir o borrar un hueco.</p>':''}</div></div>`;
+      ${enc?`<p class="muted" style="font-size:13px;margin:0">Pulsa «${esc(n.nombre)}» para ver u ocultar los huecos.</p>`:''}<div class="plegable ${ab?'':'hidden'}" ${enc?'style="margin-top:12px"':''}><div class="grid-huecos">${hs.map(h=>{const s=S.socio[h.socio_id]; return `<div class="hueco ${s?'':'libre'} ${h.cesion?'ces':''}" onclick="${!enc?(s?`ficha(${s.id})`:`borrarHueco(${h.id})`):`huecoEnc(${h.id})`}" ${enc||!s?'style="cursor:pointer"':''} ${!enc&&!s?'title="Pulsa para borrar este hueco"':''}><b>${esc(h.codigo)}</b>${s?`<span class="muted">Socio ${s.numero}</span><br>${esc(s.nombre)}${h.cesion?'<br><span class="muted">cesión</span>':''}${marcaConf(h)}`:'libre'}${enc&&pendH.has(h.id)?'<br><span class="tag warn">por validar</span>':''}${enc&&s?`<div class="cuota-slot" data-s="${s.id}"></div>`:''}</div>`;}).join('')}</div>${!enc&&hs.some(h=>!h.socio_id)?'<p class="muted" style="font-size:13px;margin:10px 0 0">Para borrar un hueco libre, púlsalo.</p>':''}${!enc?'<p class="muted" style="font-size:13px;margin:6px 0 0">La capacidad es siempre ocupados + libres: cambia sola al añadir o borrar un hueco.</p>':''}</div></div>`;
   }).join('') + (enc?`<div class="card"><h2>Mis propuestas</h2>${props.length?props.map(c=>filaCambio(c,{anular:!S.previaEnc})).join(''):'<p class="muted">Todavía no has propuesto ningún cambio.</p>'}</div><div id="todasNaves"></div>`:'');
+  if(!enc) $('#main').insertAdjacentHTML('afterbegin',cabNavesJunta(false));
   if(enc){ cuotasEncargado(); todasNavesDesplegables(enP?enP.socio_id:null); }
 }
 function htmlNavesDesplegables(naves,encNum){
@@ -770,21 +877,29 @@ function plegarNave(id,h2){
 // ---------- Global (solo junta): todos los huecos con los datos del socio ----------
 async function vGlobal(){
   if(!S.usoG){ $('#main').innerHTML='<div class="card"><p class="muted">Cargando…</p></div>'; }
-  const {data}=await sb.rpc('uso_web_resumen'); if(S.vista!=='global') return;
+  const {data}=await sb.rpc('uso_web_resumen'); if(S.vista!=='naves'||!navDatos()) return;
   S.usoG={}; (data||[]).forEach(f=>{ if(f.socio_id){ const k=Number(f.socio_id), o=S.usoG[k]; if(!o||String(f.ultimo_acceso||'')>String(o.ultimo_acceso||'')) S.usoG[k]=f; } });
   const A=S.navAbiertas||(S.navAbiertas=new Set());
   const ord=c=>{const m=/^\d+$/.test(c); return m?[0,Number(c),'']:[1,0,c];};
-  const sinHueco=S.socios.filter(x=>!S.huecos.some(h=>h.socio_id===x.id)).sort((a,b)=>a.numero-b.numero);
+  const sinHueco=activos().filter(x=>!S.huecos.some(h=>h.socio_id===x.id)).sort((a,b)=>a.numero-b.numero);
   const ficha1=(s,cab)=>`<div class="hueco ${s?'':'libre'}" ${s?`onclick="ficha(${s.id})"`:'style="cursor:default"'}>${cab}${s?`<span class="muted">Socio ${s.numero}</span><br><strong style="color:var(--ink)">${esc(s.nombre)}</strong><br><span class="muted">Huecos:</span> ${esc(huecosTxt(s.id)||'ninguno')}<br>📞 ${s.telefono?esc(s.telefono):'<span class="muted">sin teléfono</span>'}<br>✉️ ${s.email?esc(s.email):'<span class="muted">sin email</span>'}<br>🪪 ${s.dni?esc(s.dni):'<span class="muted">sin DNI</span>'}<br>🎂 ${edad(s.fecha_nacimiento)?edad(s.fecha_nacimiento):'<span class="no-web">Sin fecha de nacimiento</span>'}<br>${(u=>u?`🌐 <b class="si-web">Registrado en la web</b> <span class="muted">· último acceso ${haceTxt(u.ultimo_acceso)}</span>`:'🌐 <span class="no-web">No registrado en la web</span>')((S.usoG||{})[s.id])}${cuotasGlobal(s.id)}`:'libre'}</div>`;
-  $('#main').innerHTML=`<div class="card"><h2 style="margin-bottom:6px">Visión global del club</h2><p class="muted" style="margin:0">Todos los huecos de cada nave con los datos de quien lo ocupa. Pulsa el nombre de una nave para abrirla, y una viñeta para ir a la ficha del socio. Solo lo ve la junta.</p>${(()=>{const a=Math.max(...S.cuotas.map(c=>c.anio), ANIO), cs=S.cuotas.filter(c=>c.anio===a&&c.tipo==='anual'), av=new Set((S.comunicados||[]).filter(x=>!x.revisado).map(x=>x.cuota_id)), ok=cs.filter(c=>c.estado!=='pendiente').length, w=cs.filter(c=>c.estado==='pendiente'&&av.has(c.id)).length; return `<p style="margin:10px 0 0">En la web: <span class="tag ok">🌐 ${S.socios.filter(x=>x.estado==='activo'&&(S.usoG||{})[x.id]).length} registrados</span> <span class="tag bad">${S.socios.filter(x=>x.estado==='activo'&&!(S.usoG||{})[x.id]).length} sin registrar</span></p><p style="margin:6px 0 0">Cuotas ${a}: <span class="tag ok">✅ ${ok} pagadas y validadas</span> <span class="tag warn">🕒 ${w} dicen que han pagado</span> <span class="tag bad">❌ ${cs.length-ok-w} pendientes</span></p>`;})()}
-    <p style="margin:10px 0 0"><button class="btn sec small" onclick="globalTodas(true)">Abrir todas</button> <button class="btn sec small" onclick="globalTodas(false)">Cerrar todas</button></p></div>`
+  $('#main').innerHTML=cabNavesJunta(true)+`<div class="card"><p class="muted" style="margin:0">Cada hueco con los datos de quien lo ocupa. Pulsa una viñeta para ir a la ficha del socio. Solo lo ve la junta.</p>${(()=>{const a=Math.max(...S.cuotas.map(c=>c.anio), ANIO), cs=S.cuotas.filter(c=>c.anio===a&&c.tipo==='anual'), av=new Set((S.comunicados||[]).filter(x=>!x.revisado).map(x=>x.cuota_id)), ok=cs.filter(c=>c.estado!=='pendiente').length, w=cs.filter(c=>c.estado==='pendiente'&&av.has(c.id)).length; return `<p style="margin:10px 0 0">En la web: <span class="tag ok">🌐 ${S.socios.filter(x=>x.estado==='activo'&&(S.usoG||{})[x.id]).length} registrados</span> <span class="tag bad">${S.socios.filter(x=>x.estado==='activo'&&!(S.usoG||{})[x.id]).length} sin registrar</span></p><p style="margin:6px 0 0">Cuotas ${a}: <span class="tag ok">✅ ${ok} pagadas y validadas</span> <span class="tag warn">🕒 ${w} dicen que han pagado</span> <span class="tag bad">❌ ${cs.length-ok-w} pendientes</span></p>${(r=>`<p style="margin:6px 0 0">Huecos: <span class="tag ok">📍 ${r.si} de ${r.oc} confirmados</span> <span class="tag parpadea">${r.oc-r.si-r.no} sin confirmar</span>${r.no?` <span class="tag bad">⚠ ${r.no} dicen que no</span>`:''}</p>`)(recuentoConf(S.huecos))}`;})()}
+</div>`+cardMayores70()
   + S.naves.slice().sort((a,b)=>a.id-b.id).map(n=>{
     const hs=S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=ord(a.codigo),y=ord(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');});
     const oc=hs.filter(h=>h.socio_id).length, ab=A.has(n.id), en=(S.encargados||[]).find(e=>e.nave_id===n.id), es=en&&S.socio[en.socio_id];
-    return `<div class="card nave ${tipoC(n)}"><div class="cab"><h2 class="grow" style="cursor:pointer;white-space:nowrap" onclick="plegarNave(${n.id},this)">${esc(n.nombre)}<span class="flecha plg" style="margin-left:6px">${ab?'▲':'▼'}</span></h2><span class="badge">${oc} de ${n.capacidad} ocupados</span></div>
+    return `<div class="card nave ${tipoC(n)}"><div class="cab"><h2 class="grow" style="cursor:pointer;white-space:nowrap" onclick="plegarNave(${n.id},this)">${esc(n.nombre)}<span class="flecha plg" style="margin-left:6px">${ab?'▲':'▼'}</span></h2><span class="badge">${oc} de ${n.capacidad} ocupados</span><span class="badge" style="background:var(--ok-l);color:var(--ok)">✓ ${recuentoConf(hs).si} de ${oc} confirmados</span>${botonesNaveJunta(n.id,es)}</div>
       <div class="encargado">${es?`${avatar(es)}<span><span class="muted" style="font-size:13px">Encargado de la nave</span><br><b>${esc(es.nombre)}</b> <span class="muted">· socio ${es.numero}${es.telefono?' · '+esc(es.telefono):''}</span></span>`:'<span class="muted">Sin encargado asignado.</span>'}</div>
-      <div class="plegable ${ab?'':'hidden'}"><div class="grid-huecos global">${hs.map(h=>ficha1(S.socio[h.socio_id],`<b>${esc(h.codigo)}${h.cesion?' <span class="tag">cesión</span>':''}</b>`)).join('')}</div></div></div>`;}).join('')
+      <div class="plegable ${ab?'':'hidden'}"><div class="grid-huecos global">${hs.map(h=>ficha1(S.socio[h.socio_id],`<b>${esc(h.codigo)}${h.cesion?' <span class="tag">cesión</span>':''}</b>${h.socio_id?marcaConf(h).replace('<br>','')+'<br>':''}`)).join('')}</div></div></div>`;}).join('')
   + `<div class="card"><h2>Socios sin hueco <span class="tag">${sinHueco.length}</span></h2>${sinHueco.length?`<div class="grid-huecos global">${sinHueco.map(s=>ficha1(s,'')).join('')}</div>`:'<p class="muted">Todos los socios tienen hueco.</p>'}</div>`;
+}
+// Solo junta: socios de 70 años o más, calculado con la fecha de nacimiento (siempre al día)
+function cardMayores70(){
+  const act=activos(), sinF=act.filter(s=>!edad(s.fecha_nacimiento)).length;
+  const m=act.map(s=>({s,e:parseInt(edad(s.fecha_nacimiento))})).filter(x=>x.e>=70).sort((a,b)=>b.e-a.e||a.s.numero-b.s.numero);
+  return `<div class="card"><h2>👴 Socios de 70 años o más <span class="tag">${m.length}</span></h2>
+    ${m.length?m.map(x=>`<a href="#" onclick="ficha(${x.s.id});return false" style="display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none"><span class="muted" style="min-width:76px">Socio ${x.s.numero}</span><b class="grow">${esc(x.s.nombre)}</b><span>${x.e} años</span></a>`).join(''):'<p class="muted">Ninguno con los datos que hay.</p>'}
+    <p class="muted" style="margin:10px 0 0">${sinF?`Ojo: ${sinF} de ${act.length} socios no tienen fecha de nacimiento, así que puede haber más. `:''}Se calcula sola cada día. Solo lo ve la junta.</p></div>`;
 }
 // Estado de las cuotas del socio: año de la campaña y atrasos pendientes
 function cuotasNorm(ids){ // cuotas de la campaña y atrasos, desde los datos de la junta
@@ -813,7 +928,19 @@ async function cuotasEncargado(){
   else { const [r1,r2]=await Promise.all([sb.rpc('cuotas_mis_naves'),sb.rpc('registro_mis_naves')]); if(r1.error) return; cs=(r1.data||[]).map(r=>({...r,importe:Number(r.importe)})); (r2.data||[]).forEach(r=>{ if(r.registrado) reg.add(Number(r.socio_id)); }); }
   slots.forEach(x=>{ const id=Number(x.dataset.s); x.innerHTML=`<div style="margin-top:6px">🌐 ${reg.has(id)?'<span style="color:#1a8f4e;font-weight:700">Registrado en la web</span>':'<span class="no-web">No registrado en la web</span>'}</div>`+htmlCuotas(cs.filter(c=>c.socio_id===id)); });
 }
-function globalTodas(abrir){ const A=S.navAbiertas||(S.navAbiertas=new Set()); S.naves.forEach(n=>abrir?A.add(n.id):A.delete(n.id)); vGlobal(); }
+function globalTodas(abrir){ const A=S.navAbiertas||(S.navAbiertas=new Set()); S.naves.forEach(n=>abrir?A.add(n.id):A.delete(n.id)); vNaves(); }
+// Naves de la junta: una sola pestaña con dos formas de verla (antes «Naves» y «Global»)
+function navDatos(){ try{ return localStorage.getItem('navesDatos')==='1'; }catch(e){ return false; } }
+function verNavesDatos(si){ try{ localStorage.setItem('navesDatos',si?'1':'0'); }catch(e){} vNaves(); }
+const botonesNaveJunta=(id,es)=>`<button class="btn sec small" onclick="cambiarEncargado(${id})">Encargado</button>${es?`<button class="btn sun small" onclick="verComoEncargado(${id})">Ver como el encargado</button>`:''}<button class="btn sec small" onclick="nuevoHueco(${id})">Añadir hueco</button>`;
+function cabNavesJunta(datos){
+  return `<div class="card"><h2 style="margin-bottom:6px">Naves del club</h2>
+    <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${S.huecos.length}</b></p>
+    ${(r=>`<p style="margin:0 0 10px;font-size:16px">Confirmados por su socio: <b style="color:var(--ok)">${r.si} de ${r.oc} ocupados</b> · <span class="parpadea">sin confirmar: <b style="color:var(--ink)">${r.oc-r.si-r.no}</b></span>${r.no?` · <b style="color:var(--bad)">${r.no} dicen que no</b>`:''}</p>${r.no?`<div class="conf no" style="margin:0 0 10px"><strong style="color:var(--bad)">⚠ Socios que dicen que su hueco no es así</strong>${S.huecos.filter(h=>h.socio_id&&h.confirmacion==='no').map(h=>{const so=S.socio[h.socio_id]; return `<br><a href="#" onclick="ficha(${h.socio_id});return false">${esc(S.nave[h.nave_id]?.nombre)} ${esc(h.codigo)} · Socio ${so?.numero} ${esc(so?.nombre||'')}</a>${h.confirmacion_nota?` <span class="muted">«${esc(h.confirmacion_nota)}»</span>`:''}`;}).join('')}</div>`:''}`)(recuentoConf(S.huecos))}
+    <div class="seg" role="group" aria-label="Cómo ver las naves"><button class="${datos?'':'on'}" onclick="verNavesDatos(false)">Huecos</button><button class="${datos?'on':''}" onclick="verNavesDatos(true)">Datos de cada socio</button></div>
+    <p class="muted" style="margin:10px 0 0">${datos?'Con teléfono, email, DNI, edad, registro en la web y cuotas de cada socio.':'Pulsa un hueco ocupado para abrir la ficha del socio, o uno libre para borrarlo.'}</p>
+    <p style="margin:10px 0 0"><button class="btn sec small" onclick="globalTodas(true)">Abrir todas</button> <button class="btn sec small" onclick="globalTodas(false)">Cerrar todas</button></p></div>`;
+}
 const ESTADO_CAMBIO={pendiente:['Pendiente del presidente','warn'],aprobado:['Aprobado','ok'],rechazado:['Rechazado','bad'],anulado:['Retirado','']};
 function filaCambio(c,o={}){
   const [t,cl]=ESTADO_CAMBIO[c.estado]||[c.estado,''], quien=S.socio[c.solicitado_por];
@@ -994,7 +1121,7 @@ function vCampana(){
           <div class="flex"><button class="btn small" onclick="verAviso(${a.anio},'${p.k}')">Ver y enviar</button></div></div></div>`; }
       return `<div class="paso ${p.hecho?'hecho':''} ${!p.hecho&&h>=p.f?'toca':''}"><div class="pf"><b>${new Date(p.f+'T00:00:00').getDate()}</b>${new Date(p.f+'T00:00:00').toLocaleDateString('es-ES',{month:'short'})}</div><div class="grow"><h3 style="margin:0 0 2px">${p.t}</h3><p class="muted" style="margin:0 0 8px">${p.d}</p><div class="flex">${p.acc}</div></div></div>`; }).join('')}
   </div></div>
-  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px">Comprueba en el banco que el ingreso ha llegado y confírmalo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>`;}).join('')}</div></div>`:'';})()}
+  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>`;}).join('')}</div></div>`:'';})()}
   ${pend.length?`<div class="card"><h2>Pendientes de pago (${pend.length})</h2><div class="lista">${pend.sort((x,y)=>(S.socio[x.socio_id]?.numero||0)-(S.socio[y.socio_id]?.numero||0)).map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
 }
 function verAviso(anio,tipo){
@@ -1005,6 +1132,9 @@ function verAviso(anio,tipo){
     <label>Mensaje</label><textarea id="avC" rows="14">${esc(av.cuerpo(a))}</textarea>
     <label>Destinatarios: ${d.emails.length} emails (${av.a.toLowerCase()})</label><textarea id="avE" rows="3" readonly>${esc(d.emails.join(', '))}</textarea>
     ${d.sinEmail.length?`<p class="muted">Sin email, avisar por teléfono: ${d.sinEmail.map(s=>`${s.numero} ${esc(s.nombre)}${s.telefono?' ('+esc(s.telefono)+')':''}`).join(', ')}.</p>`:''}
+    <h3>📣 En la web, como comunicado</h3>
+    <p class="muted" style="margin-top:0">Sale en «Comunicados» de todos los socios y llega como aviso a los ${S.movilesAvisos||0} móviles que lo tienen activado.${tipo==='apertura'?'':' Lo verán todos, también los que ya han pagado: se añade una línea para que lo ignoren. Además, se guarda en «Mis avisos» de cada socio con la cuota pendiente.'}</p>
+    <div class="flex"><button class="btn sun" id="bCom" onclick="avisoComunicado(${anio},'${tipo}')">Publicar como comunicado</button><span id="bComOk" class="muted"></span></div>
     <h3>Por WhatsApp, al móvil de cada socio</h3>
     <p class="muted" style="margin-top:0">Cada botón abre WhatsApp con el mensaje ya escrito para ese socio (con su importe). Solo tienes que pulsar enviar. Los que ya hayas abierto se marcan en verde.</p>
     <div class="wa-lista">${d.socios.map(s=>{const m=movil(s.telefono); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow">${esc(s.nombre)}</span>${m?`<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-x="${esc(extraWA(a,s))}" onclick="this.href='https://wa.me/'+this.dataset.m+'?text='+encodeURIComponent($('#avC').value+this.dataset.x);this.classList.add('hecho');this.textContent='✓ Abierto';registrarWA(${anio},'${tipo}',${s.id})">WhatsApp</a>`:'<span class="muted" style="font-size:13px">sin móvil</span>'}</div>`;}).join('')}</div>
@@ -1339,6 +1469,17 @@ async function guardarMensajes(anio,tipo,ids,canal){
   for(let i=0;i<filas.length;i+=100) await q(sb.from('mensajes').upsert(filas.slice(i,i+100),{onConflict:'socio_id,anio,tipo',ignoreDuplicates:true}));
 }
 async function registrarWA(anio,tipo,id){ await guardarMensajes(anio,tipo,[id],'whatsapp'); }
+async function avisoComunicado(anio,tipo){
+  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), titulo=$('#avA').value.trim().slice(0,120);
+  let texto=$('#avC').value.trim(); if(tipo!=='apertura') texto='Si ya has pagado tu cuota, no hagas caso de este aviso.\n\n'+texto;
+  if(!await confirmar(`Lo verán los ${activos().length} socios en «Comunicados», y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`,{titulo:'¿Publicar este aviso como comunicado?',ok:'Publicar'})) return;
+  const b=$('#bCom'), o=$('#bComOk'); b.disabled=true; o.textContent='Publicando…';
+  let c; try{ [c]=await q(sb.from('comunicados_junta').insert({titulo,texto}).select('id')); }catch(e){ b.disabled=false; o.textContent=''; return; }
+  const {data,error}=await sb.functions.invoke('avisar-comunicado',{body:{id:c.id}});
+  await guardarMensajes(anio,tipo,d.socios.map(s=>s.id),'web');
+  await q(sb.from('avisos').insert({anio,tipo,destinatarios:d.socios.length})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: publicado como comunicado`);
+  await cargar(); o.textContent='¡Publicado! '+(error?'No se ha podido avisar en los móviles.':`Aviso enviado a ${data.ok} móvil${data.ok===1?'':'es'}.`); hecho('Publicado');
+}
 async function marcarAviso(anio,tipo,n){ const a=S.campanas.find(c=>c.anio===anio), nf=destinatarios(a,tipo).socios.length;
   if(!await confirmar(`¿Has enviado ya tú este correo desde tu correo (Gmail o Mail)?\n\nLa web NO envía el correo. Si dices que sí, este aviso quedará marcado como enviado y se apuntará en la ficha de ${nf} socios.`,{titulo:`¿Ya has enviado «${AVISOS[tipo].t}»?`,ok:'Sí, ya lo he enviado',cancelar:'No, todavía no'})) return;
   await guardarMensajes(anio,tipo,destinatarios(a,tipo).socios.map(s=>s.id),'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:n})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${n} emails`); dlg.close(); await cargar(); vCampana(); hecho('Guardado en la ficha de todos'); }
@@ -1769,6 +1910,7 @@ async function vMapa(){
   const encN=await encargadosNum(); if(S.vista!=='mapa') return;
   naves.sort((a,b)=>a.id-b.id);
   $('#main').innerHTML = `${S.previaSocio?bannerPrevia():''}<div class="card"><h2 style="margin-bottom:6px">Las naves del club</h2>
+    <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${(data||[]).length}</b></p>
     <p class="muted" style="margin:0">Aquí ves cómo están repartidos los huecos y el número del socio que ocupa cada uno. ${mios.length?`Los tuyos están marcados en color: ${mios.map(r=>`<b style="color:var(--ink)">${esc(r.nave)}, hueco ${esc(r.codigo)}</b>`).join(', ')}.`:'Ahora mismo no tienes hueco.'} Si quieres un hueco libre, apúntate a la lista de espera escribiendo a la junta desde «Sugerencias». <b style="color:var(--ink)">Pulsa el nombre de una nave para ver sus huecos.</b></p>
     <p style="margin:10px 0 0"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p></div>
   ${htmlNavesDesplegables(naves,encN)}`;
@@ -1792,6 +1934,62 @@ async function vEsperaSoc(){
   ${Object.keys(grupos).length?Object.entries(grupos).map(([pide,l])=>`<div class="card"><h2>${esc(pide)} <span class="tag">${l.length} en espera</span></h2><div class="tablewrap"><table><tr><th>Puesto</th><th>Quién</th><th>Desde</th></tr>
     ${l.map(f=>`<tr ${f.mio?'style="background:var(--sun-l);font-weight:800"':''}><td>${f.posicion}</td><td>${f.mio?'Tú':f.numero!=null?'Socio '+f.numero:f.tipo==='interna'?'Socio del club':'Aspirante a socio'}</td><td>${f.prioritario?'<span class="tag warn">Prioritario</span>':fecha(f.fecha_peticion)}</td></tr>`).join('')}</table></div></div>`).join(''):'<div class="card"><p class="muted">No hay nadie esperando.</p></div>'}`;
 }
+
+// ---------- Descargar todos los datos del club a Excel (la web es la fuente; la Excel es solo una copia) ----------
+async function descargarExcel(){
+  try{
+    if(!window.XLSX) await new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>ko(new Error('No se ha podido cargar la herramienta de Excel.')); document.head.appendChild(s); });
+  }catch(e){ aviso(e.message,'No se ha podido descargar'); return; }
+  const anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO), ord=(a,b)=>(a.numero??999)-(b.numero??999)||String(a.nombre).localeCompare(b.nombre,'es');
+  const nom=id=>S.socio[id]?.nombre||'', num=id=>S.socio[id]?.numero??'';
+  const cuotaTxt=id=>{ const c=S.cuotas.find(x=>x.socio_id===id&&x.anio===anio&&x.tipo==='anual'); return c?[Number(c.importe)-Number(c.descuento||0),c.estado]:['','sin cuota']; };
+  const socios=activos().slice().sort(ord).map(s=>{ const [imp,est]=cuotaTxt(s.id); return {'Nº':s.numero,'Nombre':s.nombre,'DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Fecha de nacimiento':s.fecha_nacimiento||'','Edad':edad(s.fecha_nacimiento)||'','Fecha de alta':s.fecha_alta||'','Huecos':huecosTxt(s.id)||'patio',[`Cuota ${anio} (€)`]:imp,[`Estado cuota ${anio}`]:est,'Talla licra':s.talla_licra||'','Licencia federativa':s.licencia_federativa||'','Dirección':s.direccion||'','Notas':s.notas||''}; });
+  const oc=c=>{const m=/^\d+$/.test(c); return m?[0,Number(c),'']:[1,0,c];};
+  const huecos=S.naves.slice().sort((a,b)=>a.id-b.id).flatMap(n=>S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=oc(a.codigo),y=oc(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');}).map(h=>({'Nave':n.nombre,'Hueco':h.codigo,'Nº socio':h.socio_id?num(h.socio_id):'','Socio':h.socio_id?nom(h.socio_id):'libre','Cesión (no paga)':h.cesion?'sí':''})));
+  const cuotas=S.cuotas.slice().sort((a,b)=>b.anio-a.anio||(num(a.socio_id)||999)-(num(b.socio_id)||999)).map(c=>({'Año':c.anio,'Nº socio':num(c.socio_id),'Socio':nom(c.socio_id),'Concepto':c.tipo,'Importe (€)':Number(c.importe),'Descuento (€)':Number(c.descuento||0),'A pagar (€)':Number(c.importe)-Number(c.descuento||0),'Estado':c.estado,'Motivo descuento':c.motivo_exencion||''}));
+  const pagos=S.pagos.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>({'Fecha':p.fecha,'Nº socio':num(p.socio_id),'Socio':nom(p.socio_id),'Importe (€)':Number(p.importe),'Cómo':p.metodo||'','Notas':p.notas||''}));
+  const espera=(S.espera||[]).map(e=>({'Lista':e.tipo==='interna'?'Socios (otro hueco)':'Aspirantes','Prioritario':e.prioritario?'sí':'','Fecha de petición':e.fecha_peticion||'','Nº socio':e.socio_id?num(e.socio_id):'','Nombre':e.nombre||'','Pide':e.nave_solicitada||'','Estado':e.estado||'','Notas':e.notas||''}));
+  const bajas=S.socios.filter(s=>s.estado==='baja').sort(ord).map(s=>({'Nombre':s.nombre,'Fecha de baja':s.fecha_baja||'','DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Notas':s.notas||''}));
+  const wb=XLSX.utils.book_new();
+  [['Socios',socios],['Huecos',huecos],['Cuotas',cuotas],['Pagos',pagos],['Lista de espera',espera],['Bajas',bajas]].forEach(([n,l])=>{ const ws=XLSX.utils.json_to_sheet(l.length?l:[{'':'Sin datos'}]); ws['!cols']=Object.keys(l[0]||{'':1}).map(k=>({wch:Math.min(40,Math.max(8,k.length+2,...l.map(f=>String(f[k]??'').length+1)))})); XLSX.utils.book_append_sheet(wb,ws,n); });
+  XLSX.writeFile(wb,`Club_SP_datos_${hoy()}.xlsx`);
+  hecho('Excel descargada');
+}
+
+// ---------- Comunicación (junta): Comunicados, Votaciones, Sugerencias y Tablones en una sola pestaña ----------
+const SUB_COM=[['comunicados','📣 Comunicados'],['votaciones','🗳️ Votaciones'],['sugerencias','💡 Sugerencias'],['tablon','📌 Tablones de naves']];
+function cabComunicacion(k){
+  const n=(S.sugerencias||[]).filter(x=>x.estado==='nueva').length;
+  return `<div class="card"><h2 style="margin-bottom:6px">Comunicación con los socios</h2>
+    <div class="seg c4" role="group" aria-label="Apartados">${SUB_COM.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}${c==='sugerencias'&&n?` <span class="tag warn">${n}</span>`:''}</button>`).join('')}</div></div>`;
+}
+// Cada apartado sigue siendo su propia vista; aquí se le añade arriba el selector cuando la junta lo abre
+SUB_COM.forEach(([k])=>{ const f={comunicados:vComunicados,votaciones:vVotaciones,sugerencias:vSugerencias,tablon:vTablon}[k], w=function(...a){ const r=f.apply(this,a);
+  if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabComunicacion(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='comunicados')); }
+  return r; };
+  ({comunicados:()=>vComunicados=w,votaciones:()=>vVotaciones=w,sugerencias:()=>vSugerencias=w,tablon:()=>vTablon=w})[k](); });
+
+// ---------- Cuotas y cobros (junta): Campaña y Cuotas de cada año en una sola pestaña ----------
+const SUB_CUO=[['campana','📅 Campaña de cobro'],['cuotas','📋 Cuotas y tarifas']];
+function cabCuotas(k){
+  return `<div class="card"><h2 style="margin-bottom:6px">Cuotas y cobros</h2>
+    <div class="seg c4" role="group" aria-label="Apartados">${SUB_CUO.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">${k==='campana'?'Fechas, avisos a los socios, pagos avisados y el extracto del banco.':'Todas las cuotas de un año, la tarifa y crear las cuotas de un año nuevo.'}</p></div>`;
+}
+SUB_CUO.forEach(([k])=>{ const f={campana:vCampana,cuotas:vCuotas}[k], w=function(...a){ const r=f.apply(this,a);
+  if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabCuotas(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='campana')); }
+  return r; };
+  ({campana:()=>vCampana=w,cuotas:()=>vCuotas=w})[k](); });
+
+// ---------- Resumen (junta): Resumen, Validaciones y Uso de la web en una sola pestaña ----------
+function cabResumen(k){
+  const n=(S.cambios||[]).filter(c=>c.estado==='pendiente').length;
+  const subs=[['resumen','📊 Resumen'],['validar','✅ Validaciones'+(n?` <span class="tag warn">${n}</span>`:'')],['uso','🌐 Uso de la web']];
+  return `<div class="card" id="cabSub"><div class="seg c4 c3" role="group" aria-label="Apartados">${subs.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div></div>`;
+}
+[['resumen',()=>resumen,f=>resumen=f],['validar',()=>vValidar,f=>vValidar=f],['uso',()=>vUso,f=>vUso=f]].forEach(([k,get,set])=>{ const f=get();
+  const poner=()=>{ if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k&&!document.getElementById('cabSub')){ $('#main').insertAdjacentHTML('afterbegin',cabResumen(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='resumen')); } };
+  set(function(...a){ const r=f.apply(this,a); poner(); if(r&&r.then) r.then(poner); return r; }); });
 
 // ---------- Uso de la web (solo junta) ----------
 const NOMBRE_VISTA={yo:'Mi ficha',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
@@ -1856,7 +2054,7 @@ function waRegAbrir(a,id){
 }
 
 // ---------- Contabilidad del club (empieza el 1/1/2027; lo anterior no cuenta) ----------
-// Ingresos: los pagos de cuotas salen solos. Gastos y otros ingresos: los apunta la junta. Los socios ven solo el resumen, sin nombres.
+// Ingresos: los pagos de cuotas salen solos. Gastos y otros ingresos: los apunta la junta. Los socios ven el resumen y cada apunte (a quién se paga, notas y justificantes).
 const CONT_INI=2026, CONT_DESDE='2026-11-27'; // la contabilidad empieza el 27/11/2026
 const eurC = n => { n=Number(n)||0; try{ return n.toLocaleString('es-ES',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2,useGrouping:'always'})+' €'; }catch(e){ return eur(n); } };
 const CAT_GASTO=['Mantenimiento y reparaciones','Material y equipamiento','Seguros','Luz y agua','Limpieza','Actividades y eventos','Gestoría y trámites','Impuestos y tasas','Comisiones del banco','Web y oficina','Otros gastos'];
@@ -1977,17 +2175,83 @@ async function retirarCuentas(id){
   if(!await confirmar('Los socios dejarán de verlas. No se borran.',{titulo:'¿Retirar estas cuentas?',ok:'Retirar'})) return;
   await q(sb.from('contab_cuentas_anuales').update({retirado:true}).eq('id',id)); vContab();
 }
+// Documentación oficial del club: la junta sube documentos y elige en cada uno si lo ven los socios
+const tamTxt = b => b>=1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.max(1,Math.round(b/1024))+' KB';
+const icoDoc = n => /\.pdf$/i.test(n)?'📄':/\.(docx?|odt|rtf|txt)$/i.test(n)?'📝':/\.(xlsx?|ods|csv)$/i.test(n)?'📊':/\.(jpe?g|png|gif|webp|heic)$/i.test(n)?'🖼️':'📎';
+async function vDocs(){
+  const G=S.gestor&&!S.previaSocio, cab=S.previaSocio?bannerPrevia():'';
+  $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
+  let l; try{ l=await q(sb.from('documentos').select('*').order('subido_en',{ascending:false})); }catch(e){ l=null; }
+  if(S.vista!=='docs') return;
+  if(!l){ $('#main').innerHTML=cab+'<div class="card"><p>No se han podido cargar los documentos. Vuelve a probar más tarde.</p></div>'; return; }
+  S.docs=l; if(!G) l=l.filter(d=>d.visible_socios);
+  const nv=S.docs.filter(d=>d.visible_socios).length;
+  $('#main').innerHTML=cab+`<div class="card"><div class="flex"><h2 class="grow" style="margin:0">Documentación oficial del club</h2>${G?'<button class="btn small" onclick="subirDoc()">⬆️ Subir un documento</button>':''}</div>
+    <p class="muted">${G?`Aquí subes los documentos del club. En cada uno eliges si lo ven los socios. Ahora los socios ven ${nv===1?'1 documento':nv+' documentos'} de ${S.docs.length}.`:'Los documentos oficiales del club (estatutos, normas, actas…), para consultar y descargar.'}</p>
+    ${l.length?`<div class="lista">${l.map(d=>`<div style="padding:10px 12px"><div class="flex"><span class="grow"><b>${icoDoc(d.nombre_archivo)} ${esc(d.titulo)}</b><br><span class="muted" style="font-size:14px">Subido el ${fLargaTS(d.subido_en)} · ${tamTxt(d.tamano)}${d.nota?' · '+esc(d.nota):''}</span></span><button class="btn small" onclick="descargarDoc(${d.id})">Descargar</button></div>${G?`<div class="flex" style="margin-top:8px"><label class="chk grow" style="margin:0;font-size:15px;cursor:pointer"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ok)" ${d.visible_socios?'checked':''} onchange="verDocSocios(${d.id},this.checked)"><span>Lo ven los socios</span></label><span class="tag ${d.visible_socios?'ok':'warn'}">${d.visible_socios?'Visible para socios':'Solo la junta'}</span><button class="btn sec small" onclick="borrarDoc(${d.id})">Borrar</button></div>`:''}</div>`).join('')}</div>`:`<p class="muted" style="margin-bottom:0">${G?'Todavía no has subido ningún documento.':'Todavía no hay documentos.'}</p>`}</div>`;
+}
+function subirDoc(){
+  $('#dlgT').textContent='Subir un documento';
+  $('#dlgB').innerHTML=`<label>Título</label><input id="dcT" maxlength="150" placeholder="Por ejemplo: Estatutos del club">
+    <label>Nota <span class="muted">(opcional)</span></label><input id="dcN" maxlength="300" placeholder="Por ejemplo: aprobados en la asamblea de 2025">
+    <label>El documento (PDF, Word, Excel, foto… máximo 25 MB)</label><input id="dcF" type="file">
+    <label class="chk" style="font-size:16px;cursor:pointer"><input id="dcV" type="checkbox" style="width:20px;height:20px"><span>Que lo vean los socios</span></label>
+    <p class="err" id="dcE"></p><div class="flex" style="margin-top:12px"><button class="btn" id="dcB" onclick="guardarDoc()">Subir</button><span id="dcOk" class="muted"></span></div>
+    <p class="muted" style="font-size:14px">Si no marcas la casilla, solo lo ve la junta. Lo puedes cambiar cuando quieras.</p>`;
+  if(!dlg.open) dlg.showModal();
+  $('#dcF').onchange=()=>{ const f=$('#dcF').files[0]; if(f&&!$('#dcT').value.trim()) $('#dcT').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').slice(0,150); };
+}
+async function guardarDoc(){
+  const f=$('#dcF').files[0], titulo=$('#dcT').value.trim(), E=t=>{ $('#dcE').textContent=t; };
+  if(!f) return E('Elige el documento.'); if(titulo.length<2) return E('Escribe un título.'); if(f.size>26214400) return E('El documento pesa más de 25 MB.');
+  $('#dcB').disabled=true; $('#dcOk').textContent='Subiendo…';
+  const ext=((f.name.match(/\.([A-Za-z0-9]{1,6})$/)||[])[1]||'bin').toLowerCase();
+  let d; try{ [d]=await q(sb.from('documentos').insert({titulo,nota:$('#dcN').value.trim()||null,archivo:'-',nombre_archivo:f.name.slice(0,200),tamano:f.size,visible_socios:false}).select('id')); }catch(e){ $('#dcB').disabled=false; $('#dcOk').textContent=''; return; }
+  const ruta=`${d.id}.${ext}`, {error}=await sb.storage.from('documentos').upload(ruta,f,{contentType:f.type||'application/octet-stream'});
+  if(error){ await sb.from('documentos').delete().eq('id',d.id); $('#dcB').disabled=false; $('#dcOk').textContent=''; E('No se ha podido subir el documento. Vuelve a probar.'); return; }
+  await q(sb.from('documentos').update({archivo:ruta,visible_socios:$('#dcV').checked}).eq('id',d.id)); dlg.close(); await vDocs(); hecho('Documento subido');
+}
+async function verDocSocios(id,v){
+  if(S.previaSocio) return;
+  try{ await q(sb.from('documentos').update({visible_socios:v}).eq('id',id)); }catch(e){ vDocs(); return; }
+  await vDocs(); hecho(v?'Ahora lo ven los socios':'Ahora solo lo ve la junta');
+}
+async function descargarDoc(id){
+  const d=(S.docs||[]).find(x=>x.id===id), w=window.open('','_blank');
+  const {data,error}=await sb.storage.from('documentos').createSignedUrl(d.archivo,600,{download:d.nombre_archivo});
+  if(error||!data){ if(w) w.close(); aviso('No se ha podido abrir el documento. Vuelve a probar más tarde.'); return; }
+  if(w) w.location=data.signedUrl; else location.href=data.signedUrl;
+}
+async function borrarDoc(id){
+  const d=(S.docs||[]).find(x=>x.id===id); if(!d) return;
+  if(!await confirmar('Se borra para siempre, también para los socios.',{titulo:`¿Borrar «${d.titulo}»?`,ok:'Borrar',peligro:true})) return;
+  await sb.storage.from('documentos').remove([d.archivo]);
+  await q(sb.from('documentos').delete().eq('id',id)); await vDocs(); hecho('Documento borrado');
+}
 const cargarPresCuentas = async () => { [S.contPres,S.contCuentas]=await Promise.all([q(sb.from('contab_presupuesto').select('*')),q(sb.from('contab_cuentas_anuales').select('*'))]); };
 
-// Socios (y «Ver como un socio»): solo el resumen
+// Socios (y «Ver como un socio»): resumen y cada apunte con notas y justificantes
 async function vCuentas(){
   const a=anioCont(), cab=S.previaSocio?bannerPrevia():'';
   $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
-  const [{data,error}]=await Promise.all([sb.rpc('contabilidad_resumen',{p_anio:a}),cargarPresCuentas().catch(()=>{})]);
+  const [{data,error},ap]=await Promise.all([sb.rpc('contabilidad_resumen',{p_anio:a}),sb.rpc('contab_apuntes_socios',{p_anio:a}),cargarPresCuentas().catch(()=>{})]);
   if(S.vista!=='cuentas') return;
   if(error){ $('#main').innerHTML=cab+'<div class="card"><p>No se han podido cargar las cuentas. Vuelve a probar más tarde.</p></div>'; return; }
+  const apuntes=(ap&&ap.data)||[], rutas=apuntes.flatMap(m=>(m.justificantes||[]).map(j=>j.f)), url={};
+  if(rutas.length){ const {data:u}=await sb.storage.from('justificantes').createSignedUrls(rutas,3600); (u||[]).forEach((d,i)=>{ if(d&&d.signedUrl) url[rutas[i]]=d.signedUrl; }); }
+  if(S.vista!=='cuentas') return;
   $('#main').innerHTML=cab+`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Cuentas del club ${a}</h2>${selAnioCont()}</div>
-    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
+    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false)+htmlApuntesSocio(a,apuntes,url)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
+}
+// Lista de gastos y otros ingresos que ven los socios: con a quién se paga, notas y justificantes
+function htmlApuntesSocio(a,l,url){
+  const fila=m=>`<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div class="flex"><span class="muted" style="min-width:52px;font-size:14px">${new Date(m.fecha+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
+    <span class="grow"><b>${esc(m.concepto)}</b><br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+(m.tipo==='gasto'?'Pagado a ':'De ')+esc(m.proveedor):''}</span></span>
+    <b style="white-space:nowrap;color:${m.tipo==='gasto'?'var(--bad)':'var(--ok)'}">${m.tipo==='gasto'?'−':'+'}${eurC(m.importe)}</b></div>
+    ${m.notas?`<p style="margin:6px 0 0 62px;font-size:15px">${esc(m.notas)}</p>`:''}
+    ${(m.justificantes||[]).length?`<div style="margin:6px 0 0 62px;font-size:15px">${m.justificantes.map(j=>url[j.f]?`<a href="${esc(url[j.f])}" target="_blank" rel="noopener" style="display:inline-block;margin-right:12px">${icoJus(j.f)} ${esc(j.n||'Justificante')}</a>`:`<span class="muted">${icoJus(j.f)} ${esc(j.n||'Justificante')}</span>`).join('')}</div>`:''}</div>`;
+  return `<div class="card"><h2>Gastos y otros ingresos de ${a}</h2><p class="muted" style="margin-top:-4px">Cada apunte de la junta, con sus notas y su factura o justificante. Las cuotas no salen aquí una a una.</p>
+    ${l.length?`<div>${l.map(fila).join('')}</div>`:'<p class="muted" style="margin-bottom:0">Todavía no hay gastos ni otros ingresos apuntados.</p>'}</div>`;
 }
 
 // Junta: resumen + apuntar gastos e ingresos con la foto de la factura
@@ -2006,10 +2270,10 @@ async function vContab(){
   const efe=pagosA.filter(p=>cuentaPago(p)==='caja').reduce((s,p)=>s+Number(p.importe),0);
   const pend=S.cuotas.filter(c=>c.anio===a&&c.estado==='pendiente').reduce((s,c)=>s+Number(c.importe)-Number(c.descuento),0);
   const fila=m=>`<a href="#" onclick="editarMov(${m.id});return false" style="${m.anulado?'opacity:.55':''}"><span class="muted" style="min-width:52px;font-size:14px">${new Date(m.fecha+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
-    <span class="grow"><b>${esc(m.concepto)}</b>${m.fotos?' 📎':''}<br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+esc(m.proveedor):''}</span></span>
+    <span class="grow"><b>${esc(m.concepto)}</b>${nJus(m)?' 📎':''}${!nJus(m)&&!m.anulado&&m.tipo==='gasto'?' <span class="tag warn">Sin justificante</span>':''}<br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+esc(m.proveedor):''}</span></span>
     ${m.anulado?'<span class="tag bad">Anulado</span>':''}<b style="white-space:nowrap;color:${m.tipo==='gasto'?'var(--bad)':'var(--ok)'}">${m.tipo==='gasto'?'−':'+'}${eurC(m.importe)}</b></a>`;
   $('#main').innerHTML=`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Contabilidad ${a}</h2>${selAnioCont()}</div>
-    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen en su pestaña «Cuentas del club», sin nombres.</p>
+    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto o el PDF de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen y cada apunte, con a quién se paga, sus notas y su factura, en su pestaña «Cuentas del club».</p>
     <div class="flex"><button class="btn sun" onclick="editarMov(null,'gasto')">➖ Apuntar un gasto</button><button class="btn sec" onclick="editarMov(null,'ingreso')">➕ Apuntar otro ingreso</button><button class="btn sec" onclick="nuevoTraspaso()">🔁 Pasar dinero entre banco y caja</button>${a===CONT_INI?`<button class="btn sec" onclick="saldoInicial()">📅 Dinero al empezar</button>`:''}<button class="btn sec" onclick="descargarCont(${a})">⬇️ Descargar para Excel</button></div>${notaInicioCont(a)}</div>`
     + htmlResumenCont(r.data||{ingresos:[],gastos:[],meses:[]},true) + htmlPresup(a,r.data||{},true)
     + `<div class="card"><h2>Apuntes de ${a}</h2><div class="lista">
@@ -2017,7 +2281,7 @@ async function vContab(){
       ${[...movs.map(m=>({f:m.fecha,id:m.id,h:fila(m)})),...tras.map(t=>({f:t.fecha,id:t.id,h:filaT(t)}))].sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:y.id-x.id).map(x=>x.h).join('')||'<p class="muted" style="padding:0 10px">Todavía no hay gastos ni otros ingresos apuntados.</p>'}</div></div>` + htmlCuentasAnuales(true);
 }
 
-function editarMov(id,tipo){
+async function editarMov(id,tipo){
   const m=id?S.contMov.find(x=>x.id===id):null; tipo=m?m.tipo:tipo; limpiarAdj('cont');
   const cats=[...new Set([...(tipo==='gasto'?CAT_GASTO:CAT_INGRESO),...S.contMov.filter(x=>x.tipo===tipo).map(x=>x.categoria)])];
   const hoy=new Date().toISOString().slice(0,10), fecha=m?m.fecha:(hoy<CONT_DESDE?CONT_DESDE:hoy);
@@ -2028,15 +2292,45 @@ function editarMov(id,tipo){
     <input id="mvC2" class="hidden" maxlength="60" placeholder="Nombre de la nueva categoría" style="margin-top:6px">
     <label>Concepto</label><input id="mvT" maxlength="200" value="${esc(m?.concepto)}" placeholder="${tipo==='gasto'?'Por ejemplo: arreglo de la puerta de la Nave 2':'Por ejemplo: subvención del Ayuntamiento'}">
     <label>Importe (€)</label><input id="mvI" inputmode="decimal" value="${m?String(m.importe).replace('.',','):''}" placeholder="Por ejemplo: 120,50">
-    <label>${tipo==='gasto'?'A quién se paga':'De quién viene'} <span class="muted">(opcional; no lo ven los socios)</span></label><input id="mvP" maxlength="120" value="${esc(m?.proveedor)}">
+    <label>${tipo==='gasto'?'A quién se paga':'De quién viene'} <span class="muted">(opcional; lo ven los socios)</span></label><input id="mvP" maxlength="120" value="${esc(m?.proveedor)}">
     <label>${tipo==='gasto'?'¿De dónde sale el dinero?':'¿Dónde entra el dinero?'}</label><select id="mvK">${Object.entries(CUENTAS).map(([k,t])=>`<option value="${k}"${(m?.cuenta||'banco')===k?' selected':''}>${t}</option>`).join('')}</select>
-    <label>Notas <span class="muted">(opcional)</span></label><textarea id="mvN" rows="2">${esc(m?.notas)}</textarea>
-    <label>${tipo==='gasto'?'Foto de la factura o ticket':'Foto del justificante'}</label>${m&&m.fotos?galeria('cont',m.id,m.fotos)+'<p class="muted" style="font-size:14px">Para cambiar la foto, anula este apunte y apúntalo otra vez.</p>':selectorFotos('cont')}
+    <label>Notas <span class="muted">(opcional; las ven los socios)</span></label><textarea id="mvN" rows="2">${esc(m?.notas)}</textarea>
+    <label>${tipo==='gasto'?'Factura o ticket':'Justificante'} <span class="muted">(foto o PDF; lo ven los socios)</span></label>${m&&m.fotos?galeria('cont',m.id,m.fotos):''}<div id="jusL"></div>
     <p class="err" id="mvE"></p>
     <div class="flex" style="margin-top:12px">${m&&m.anulado?'':`<button class="btn" id="mvB" onclick="guardarMov(${id||'null'},'${tipo}')">Guardar</button>`}${m&&!m.anulado?`<button class="btn sec" onclick="anularMov(${id})">Anular este apunte</button>`:''}</div>
     ${m?`<p class="muted" style="font-size:13px">Apuntado por ${esc(m.creado_por)} el ${fLargaTS(m.creado_en)}${m.editado_en?` · cambiado por ${esc(m.editado_por)} el ${fLargaTS(m.editado_en)}`:''}.</p>`:''}`;
   if(!dlg.open) dlg.showModal(); pintarAdj();
+  JUS={lista:[...(m?.justificantes||[])],quitar:[],nuevos:[],url:{},solo:!!(m&&m.anulado)}; pintarJus();
+  if(JUS.lista.length){ const {data}=await sb.storage.from('justificantes').createSignedUrls(JUS.lista.map(j=>j.f),3600); (data||[]).forEach((d,i)=>{ if(d&&d.signedUrl) JUS.url[JUS.lista[i].f]=d.signedUrl; }); pintarJus(); }
 }
+// Justificantes de cada apunte (fotos o PDF): almacén privado «justificantes», solo la junta
+let JUS={lista:[],quitar:[],nuevos:[],url:{},solo:false};
+const nJus = m => (m.fotos||0)+((m.justificantes||[]).length);
+const icoJus = n => /\.pdf$/i.test(n)?'📄':'🖼️';
+function pintarJus(){ const e=$('#jusL'); if(!e) return;
+  const fila=(ico,nombre,enlace,quitar,extra='')=>`<div class="flex" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow" style="word-break:break-word">${ico} ${enlace?`<a href="${esc(enlace)}" target="_blank" rel="noopener">${esc(nombre)}</a>`:esc(nombre)}${extra}</span>${quitar&&!JUS.solo?`<button class="btn sec small" title="Quitar" onclick="${quitar}">✕ Quitar</button>`:''}</div>`;
+  const h=JUS.lista.map((j,i)=>fila(icoJus(j.f),j.n||'Justificante',JUS.url[j.f],`quitarJus(${i})`)).join('')
+    +JUS.nuevos.map((x,i)=>fila(icoJus(x.ext==='pdf'?'.pdf':''),x.n,'',`quitarJusN(${i})`,' <span class="muted" style="font-size:14px">(se sube al guardar)</span>')).join('');
+  e.innerHTML=(h||(JUS.solo?'<p class="muted" style="font-size:14px">Sin justificante.</p>':''))+(JUS.solo?'':`<div class="flex" style="margin-top:8px"><button class="btn sec small" onclick="elegirJus()">📎 Añadir foto o PDF</button><span class="muted" style="font-size:14px">Puedes poner varios. Pulsa «Guardar» después.</span></div>`);
+}
+function quitarJus(i){ JUS.quitar.push(JUS.lista[i]); JUS.lista.splice(i,1); pintarJus(); }
+function quitarJusN(i){ JUS.nuevos.splice(i,1); pintarJus(); }
+function elegirJus(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*,application/pdf,.pdf'; inp.multiple=true; inp.style.display='none'; document.body.appendChild(inp);
+  inp.onchange=async()=>{ const fs=[...inp.files]; inp.remove();
+    for(const f of fs){ const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+      if(pdf){ if(f.size>15*1024*1024){ aviso(`«${f.name}» ocupa más de 15 MB. Prueba con un PDF más pequeño.`); continue; } JUS.nuevos.push({blob:f,ext:'pdf',n:f.name.slice(0,150)}); }
+      else { try{ JUS.nuevos.push({blob:await reducirFoto(f),ext:'jpg',n:(f.name||'Foto').replace(/\.[^.]+$/,'').slice(0,140)+'.jpg'}); }catch(e){ aviso('No se ha podido leer una de las imágenes. Prueba con otra foto o con un PDF.'); } } }
+    pintarJus(); };
+  inp.click();
+}
+async function guardarJus(id){ // sube los nuevos, quita los quitados y guarda la lista; devuelve cuántos no se han podido subir
+  let fallos=0; const lista=[...JUS.lista];
+  for(const x of JUS.nuevos){ const f=`${id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${x.ext}`;
+    const {error}=await sb.storage.from('justificantes').upload(f,x.blob,{contentType:x.ext==='pdf'?'application/pdf':'image/jpeg'}); if(error) fallos++; else lista.push({f,n:x.n}); }
+  if(JUS.quitar.length) await sb.storage.from('justificantes').remove(JUS.quitar.map(j=>j.f));
+  if(JUS.nuevos.length||JUS.quitar.length) await q(sb.from('contab_movimientos').update({justificantes:lista}).eq('id',id));
+  return fallos; }
 async function guardarMov(id,tipo){
   const m=id?S.contMov.find(x=>x.id===id):null, E=t=>{ $('#mvE').textContent=t; };
   const fecha=$('#mvF').value, cat=$('#mvC').value==='+'?$('#mvC2').value.trim():$('#mvC').value, concepto=$('#mvT').value.trim(), importe=leerEuros($('#mvI').value);
@@ -2044,18 +2338,17 @@ async function guardarMov(id,tipo){
   if(cat.length<2) return E('Escribe el nombre de la categoría.');
   if(concepto.length<2) return E('Escribe el concepto.');
   if(!importe||importe<=0) return E('Escribe el importe, por ejemplo 120,50.');
-  const fotos=ADJ.cont||[], row={tipo,fecha,categoria:cat,concepto,importe,proveedor:$('#mvP').value.trim()||null,cuenta:$('#mvK').value,notas:$('#mvN').value.trim()||null};
-  if(!m||!m.fotos) row.fotos=fotos.length;
+  const row={tipo,fecha,categoria:cat,concepto,importe,proveedor:$('#mvP').value.trim()||null,cuenta:$('#mvK').value,notas:$('#mvN').value.trim()||null};
   $('#mvB').disabled=true; let nid=id;
   try{
     if(m) await q(sb.from('contab_movimientos').update(row).eq('id',id));
     else nid=(await q(sb.from('contab_movimientos').insert(row).select('id')))[0].id;
   }catch(e){ $('#mvB').disabled=false; return; }
-  const ok=(!m||!m.fotos)&&fotos.length?await subirAdj('cont',nid,fotos):fotos.length;
-  limpiarAdj('cont'); dlg.close();
+  let fallos=0; try{ fallos=await guardarJus(nid); }catch(e){ fallos=1; }
+  dlg.close();
   const a=Number(fecha.slice(0,4)); if(a!==anioCont()) contAnio=a;
   await vContab();
-  if(ok<fotos.length) aviso('El apunte está guardado, pero alguna foto no se ha podido subir.'); else hecho();
+  if(fallos) aviso('El apunte está guardado, pero algún justificante no se ha podido subir. Ábrelo y vuelve a añadirlo.'); else hecho();
 }
 async function anularMov(id){
   const motivo=await pedir('¿Anular este apunte?',{label:'Motivo',ayuda:'Por ejemplo: apuntado dos veces',obligatorio:true},{ok:'Anular',peligro:true});
@@ -2091,7 +2384,7 @@ function descargarCont(a){
   const n=x=>String(Number(x).toFixed(2)).replace('.',','), c=t=>`"${String(t??'').replace(/"/g,'""')}"`;
   const filas=[...S.pagos.filter(p=>ejercicioPago(p)===a).map(p=>[p.fecha,'Ingreso',catPago(p),`Cuota socio nº ${S.socio[p.socio_id]?.numero??''}`,S.socio[p.socio_id]?.nombre,cuentaPago(p)==='caja'?'Caja':'Banco',n(p.importe),'','']),
     ...(S.contTras||[]).filter(t=>!t.anulado).flatMap(t=>[[t.fecha,'Traspaso','Traspaso',t.concepto||'Traspaso',t.desde==='banco'?'A la caja':'Al banco',t.desde==='banco'?'Banco':'Caja',n(-t.importe),'',''],[t.fecha,'Traspaso','Traspaso',t.concepto||'Traspaso',t.desde==='banco'?'Del banco':'De la caja',t.hacia==='banco'?'Banco':'Caja',n(t.importe),'','']]),
-    ...S.contMov.filter(m=>!m.anulado).map(m=>[m.fecha,m.tipo==='gasto'?'Gasto':'Ingreso',m.categoria,m.concepto,m.proveedor,m.cuenta==='caja'?'Caja':'Banco',n(m.tipo==='gasto'?-m.importe:m.importe),m.fotos?'Sí':'No',m.notas])].sort((x,y)=>x[0]<y[0]?-1:1);
+    ...S.contMov.filter(m=>!m.anulado).map(m=>[m.fecha,m.tipo==='gasto'?'Gasto':'Ingreso',m.categoria,m.concepto,m.proveedor,m.cuenta==='caja'?'Caja':'Banco',n(m.tipo==='gasto'?-m.importe:m.importe),nJus(m)?'Sí':'No',m.notas])].sort((x,y)=>x[0]<y[0]?-1:1);
   const csv='﻿'+[['Fecha','Tipo','Categoría','Concepto','Quién','Cuenta','Importe','Factura','Notas'],...filas].map(f=>f.map(c).join(';')).join('\r\n');
   const l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); l.download=`contabilidad_club_${a}.csv`; document.body.appendChild(l); l.click(); setTimeout(()=>{ URL.revokeObjectURL(l.href); l.remove(); },500);
 }
@@ -2141,7 +2434,7 @@ function verComoSocio(id){
 function irPrevia(k){
   const id=S.previaSocio; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   S.vista=k; S.previaEnc = k==='minave' ? [...new Set((S.encargados||[]).filter(e=>e.socio_id===id).map(e=>e.nave_id))] : null;
-  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas})[k](); window.scrollTo(0,0);
+  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas,docs:vDocs})[k](); window.scrollTo(0,0);
 }
 const bannerPrevia = () => { const s=S.socio[S.previaSocio]; return `<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${s?esc(s.nombre):'el socio'} cuando entra con su email. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`; };
 function volverPanel(){ const deNaves=!!S.previaEnc&&!S.previaSocio; S.previaEnc=null; S.previaSocio=null; if(deNaves){ $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('naves'); return; } $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('socios'); }
@@ -2163,7 +2456,7 @@ function vYo(prev){
   const ret=new URLSearchParams(location.search).get('pago');
   const avisoRet = ret==='ok' ? `<div class="card" style="background:var(--mint-l);border-color:var(--mint)"><b>¡Pago recibido!</b> Gracias. En unos segundos tu cuota aparecerá como pagada.</div>` : ret==='ko' ? `<div class="card" style="background:var(--coral-l);border-color:var(--coral)"><b>El pago no se ha completado.</b> No se te ha cobrado nada. Puedes intentarlo de nuevo o pagar por transferencia.</div>` : '';
   const camp=campanaActual(), hh=hoy();
-  let avisoCamp='';
+  let avisoCamp='', cuotaPend=null;
   if(camp && hh>=sumaDias(camp.inicio,-30) && hh<=(camp.prorroga_hasta||camp.fin)){
     const c=cs.find(x=>x.anio===camp.anio&&x.tipo==='anual'), t=tarifaDe(camp.anio);
     const nh=hs.filter(h=>!h.cesion).length, est=t?(nh?nh*t.precio_hueco:t.cuota_patio):null;
@@ -2171,6 +2464,7 @@ function vYo(prev){
     const linea = c ? (c.estado==='pendiente' ? `Tu cuota ${camp.anio} es de <b>${eur(c.importe-c.descuento)}</b> y está pendiente.` : `Tu cuota ${camp.anio} está <b>${c.estado}</b>. ¡Gracias!`) : (est!==null?`Tu cuota ${camp.anio} será de unos <b>${eur(est)}</b> (${nh?`${nh} hueco${nh>1?'s':''} × ${eur(t.precio_hueco)}`:'cuota de patio'}).`:'');
     const pc = c && S.comunicados.find(x=>x.cuota_id===c.id);
     const imp = c ? Number(c.importe)-Number(c.descuento) : est;
+    if(c && c.estado==='pendiente' && !pc && hh>=camp.inicio) cuotaPend={anio:camp.anio,imp};
     const concepto = `Cuota ${camp.anio} · Socio ${yo.numero}`;
     let pasos='';
     if(!c || c.estado==='pendiente'){
@@ -2189,7 +2483,7 @@ function vYo(prev){
                  : `<button class="btn sun" ${puede?`onclick="yaPague(${c.id},${yo.id})"`:'disabled'}>Ya he pagado</button>`}</div>
         </div>`;
     }
-    avisoCamp=`<div class="card aviso-camp"><h2 style="margin-bottom:6px">${tit}</h2><p style="margin:0 0 8px">${linea}</p>${pasos}${(!c||c.estado==='pendiente')&&camp.consecuencia?`<p class="muted" style="margin:14px 0 0;font-size:14px">Si no se paga antes del ${fLarga(camp.fin)}: ${esc(camp.consecuencia)}</p>`:''}</div>`;
+    avisoCamp=`<div class="card aviso-camp" id="campCard"><h2 style="margin-bottom:6px">${tit}</h2><p style="margin:0 0 8px">${linea}</p>${pasos}${(!c||c.estado==='pendiente')&&camp.consecuencia?`<p class="muted" style="margin:14px 0 0;font-size:14px">Si no se paga antes del ${fLarga(camp.fin)}: ${esc(camp.consecuencia)}</p>`:''}</div>`;
   }
   const ms=S.mensajes.filter(m=>m.socio_id===yo.id);
   const misAvisos=`<div class="card"><h2>${esMenor?'Sus avisos':'Mis avisos'} ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span></span></summary><div class="txt">${esc(m.cuerpo)}</div></details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
@@ -2198,15 +2492,16 @@ function vYo(prev){
   const otros=prev?activos().filter(o=>!enCargo.has(o.id)&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.filter(o=>!enCargo.has(o.id));
   const selector=menores.length?`<div class="card"><h2 style="margin-bottom:8px">Fichas que llevas</h2><div class="chips" style="margin:0">${[base,...menores].map(x=>`<button class="${x.id===yo.id?'on':''}" onclick="verFicha(${x.id===base.id?'null':x.id})">${x.id===base.id?'Mi ficha':`${esc(x.nombre)} · nº ${x.numero}`}</button>`).join('')}</div></div>`:'';
   const avisoMenor=esMenor?`<div class="card aviso-camp"><b>Estás en la ficha de ${esc(yo.nombre)}</b> (socio nº ${yo.numero}), menor a tu cargo. Desde aquí pagas su cuota, pones su foto y su fecha de nacimiento, y lees sus avisos.</div>`:'';
-  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${selector}${avisoMenor}${avisoRet}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
+  $('#main').innerHTML = `${prev?`<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${esc(yo.nombre)} cuando entra con su email. Arriba tienes sus mismas pestañas. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`:''}${selector}${avisoMenor}${avisoRet}${resumenFalta(yo,hs,cuotaPend,prev)}${saldoYo(yo)}<div class="card"><div class="pname" style="margin-bottom:12px">${avatar(yo,64)}<div><h2 style="margin:0">${esc(yo.nombre)}</h2><span class="num">Socio nº ${yo.numero}</span></div></div>
     ${botonesFoto(yo,!!prev)}
     <div class="row"><div><label>Email</label>${esc(yo.email)}</div><div><label>Teléfono</label>${esc(yo.telefono)}</div><div><label>Talla de licra</label>${esc(yo.talla_licra)}</div><div><label>Fecha de nacimiento</label>${yo.fecha_nacimiento?fecha(yo.fecha_nacimiento):'<span class="muted">sin poner</span>'}</div><div><label>Edad</label>${edad(yo.fecha_nacimiento)||'<span class="muted">—</span>'}</div></div>
-    <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoNac(yo,!!prev,esMenor)}${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
-    <div class="card"><h2>${esMenor?'Sus huecos':'Mis huecos'}</h2>${(()=>{ const l=prev?[...new Set(hs.map(h=>h.nave_id))].map(id=>{const e=(S.encargados||[]).find(x=>x.nave_id===id); return e&&{nave:S.nave[id].nombre,encargado:S.socio[e.socio_id]?.nombre,telefono:S.socio[e.socio_id]?.telefono};}).filter(Boolean):(S.misEncargados||[]); return l.length?`<p class="muted" style="margin-top:-4px">${l.map(e=>`Encargado de ${esc(e.nave)}: <b style="color:var(--ink)">${esc(e.encargado)}</b>${e.telefono?` · <a href="tel:${esc(e.telefono)}">${esc(e.telefono)}</a>`:''}`).join(' · ')}</p>`:''; })()}${hs.length?`<div class="grid-huecos">${hs.map(h=>`<div class="hueco nave ${tipoC(S.nave[h.nave_id]||{})} ${h.cesion?'ces':''}" style="cursor:default"><b>${esc(h.codigo)}</b>${esc(h.nave)}${h.cesion?'<br><span class="muted">cesión</span>':''}</div>`).join('')}</div>`:`<p class="muted">Ahora mismo no ${esMenor?'tiene':'tienes'} hueco asignado.</p>`}</div>
+    <p class="muted">Si algún dato no es correcto, avisa a la junta.</p></div>${avisoCom()}${avisoVot()}${avisoTablon()}${enlacesTiempo()}${avisoCamp}${ms.some(m=>!m.leido_en)?misAvisos:''}
+    <div class="card" id="misHuecos"><h2>${esMenor?'Sus huecos':'Mis huecos'}</h2>${(()=>{ const l=prev?[...new Set(hs.map(h=>h.nave_id))].map(id=>{const e=(S.encargados||[]).find(x=>x.nave_id===id); return e&&{nave:S.nave[id].nombre,encargado:S.socio[e.socio_id]?.nombre,telefono:S.socio[e.socio_id]?.telefono};}).filter(Boolean):(S.misEncargados||[]); return l.length?`<p class="muted" style="margin-top:-4px">${l.map(e=>`Encargado de ${esc(e.nave)}: <b style="color:var(--ink)">${esc(e.encargado)}</b>${e.telefono?` · <a href="tel:${esc(e.telefono)}">${esc(e.telefono)}</a>`:''}`).join(' · ')}</p>`:''; })()}${hs.length?`<p style="margin:0 0 10px">Marca la casilla de cada hueco que ocupas de verdad. Si algo no es así, pulsa «No es así» y la junta lo revisará.</p><div class="grid-huecos mios">${hs.map(h=>`<div id="hueco${h.id}" class="hueco nave ${tipoC(S.nave[h.nave_id]||{})} ${h.cesion?'ces':''}" style="cursor:default;font-size:15px"><b>${esc(h.codigo)}</b>${esc(h.nave)}${h.cesion?'<br><span class="muted">cesión</span>':''}${cajaConf(h,prev)}</div>`).join('')}</div>`:'<p class="muted">Ahora mismo no tienes hueco asignado.</p>'}</div>
     <div class="card"><h2>${esMenor?'Sus cuotas':'Mis cuotas'}</h2><table><tr><th>Año</th><th>Concepto</th><th>Importe</th><th>Estado</th><th></th></tr>
     ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td><td>${c.estado==='pendiente'&&!prev?`<div class="flex"><button class="btn small" onclick="pagarTPV(${c.id},'tarjeta')">Tarjeta</button><button class="btn bizum small" onclick="pagarTPV(${c.id},'bizum')">Bizum</button></div>`:''}</td></tr>`).join('')}</table></div>
     ${ms.some(m=>!m.leido_en)?'':misAvisos}
     ${otros.length?`<p class="muted">Con este email también están: ${otros.map(o=>esc(o.nombre)).join(', ')}.</p>`:''}`;
+  pintarAdj();
 }
 </script>
 </body>
