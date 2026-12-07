@@ -2006,7 +2006,7 @@ function waRegAbrir(a,id){
 }
 
 // ---------- Contabilidad del club (empieza el 1/1/2027; lo anterior no cuenta) ----------
-// Ingresos: los pagos de cuotas salen solos. Gastos y otros ingresos: los apunta la junta. Los socios ven solo el resumen, sin nombres.
+// Ingresos: los pagos de cuotas salen solos. Gastos y otros ingresos: los apunta la junta. Los socios ven el resumen y cada apunte (notas y justificantes, sin «a quién se paga»).
 const CONT_INI=2026, CONT_DESDE='2026-11-27'; // la contabilidad empieza el 27/11/2026
 const eurC = n => { n=Number(n)||0; try{ return n.toLocaleString('es-ES',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2,useGrouping:'always'})+' €'; }catch(e){ return eur(n); } };
 const CAT_GASTO=['Mantenimiento y reparaciones','Material y equipamiento','Seguros','Luz y agua','Limpieza','Actividades y eventos','Gestoría y trámites','Impuestos y tasas','Comisiones del banco','Web y oficina','Otros gastos'];
@@ -2182,15 +2182,28 @@ async function borrarDoc(id){
 }
 const cargarPresCuentas = async () => { [S.contPres,S.contCuentas]=await Promise.all([q(sb.from('contab_presupuesto').select('*')),q(sb.from('contab_cuentas_anuales').select('*'))]); };
 
-// Socios (y «Ver como un socio»): solo el resumen
+// Socios (y «Ver como un socio»): resumen y cada apunte con notas y justificantes
 async function vCuentas(){
   const a=anioCont(), cab=S.previaSocio?bannerPrevia():'';
   $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
-  const [{data,error}]=await Promise.all([sb.rpc('contabilidad_resumen',{p_anio:a}),cargarPresCuentas().catch(()=>{})]);
+  const [{data,error},ap]=await Promise.all([sb.rpc('contabilidad_resumen',{p_anio:a}),sb.rpc('contab_apuntes_socios',{p_anio:a}),cargarPresCuentas().catch(()=>{})]);
   if(S.vista!=='cuentas') return;
   if(error){ $('#main').innerHTML=cab+'<div class="card"><p>No se han podido cargar las cuentas. Vuelve a probar más tarde.</p></div>'; return; }
+  const apuntes=(ap&&ap.data)||[], rutas=apuntes.flatMap(m=>(m.justificantes||[]).map(j=>j.f)), url={};
+  if(rutas.length){ const {data:u}=await sb.storage.from('justificantes').createSignedUrls(rutas,3600); (u||[]).forEach((d,i)=>{ if(d&&d.signedUrl) url[rutas[i]]=d.signedUrl; }); }
+  if(S.vista!=='cuentas') return;
   $('#main').innerHTML=cab+`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Cuentas del club ${a}</h2>${selAnioCont()}</div>
-    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
+    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false)+htmlApuntesSocio(a,apuntes,url)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
+}
+// Lista de gastos y otros ingresos que ven los socios: con notas y justificantes (sin «a quién se paga»)
+function htmlApuntesSocio(a,l,url){
+  const fila=m=>`<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><div class="flex"><span class="muted" style="min-width:52px;font-size:14px">${new Date(m.fecha+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
+    <span class="grow"><b>${esc(m.concepto)}</b><br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}</span></span>
+    <b style="white-space:nowrap;color:${m.tipo==='gasto'?'var(--bad)':'var(--ok)'}">${m.tipo==='gasto'?'−':'+'}${eurC(m.importe)}</b></div>
+    ${m.notas?`<p style="margin:6px 0 0 62px;font-size:15px">${esc(m.notas)}</p>`:''}
+    ${(m.justificantes||[]).length?`<div style="margin:6px 0 0 62px;font-size:15px">${m.justificantes.map(j=>url[j.f]?`<a href="${esc(url[j.f])}" target="_blank" rel="noopener" style="display:inline-block;margin-right:12px">${icoJus(j.f)} ${esc(j.n||'Justificante')}</a>`:`<span class="muted">${icoJus(j.f)} ${esc(j.n||'Justificante')}</span>`).join('')}</div>`:''}</div>`;
+  return `<div class="card"><h2>Gastos y otros ingresos de ${a}</h2><p class="muted" style="margin-top:-4px">Cada apunte de la junta, con sus notas y su factura o justificante. Las cuotas no salen aquí una a una.</p>
+    ${l.length?`<div>${l.map(fila).join('')}</div>`:'<p class="muted" style="margin-bottom:0">Todavía no hay gastos ni otros ingresos apuntados.</p>'}</div>`;
 }
 
 // Junta: resumen + apuntar gastos e ingresos con la foto de la factura
@@ -2212,7 +2225,7 @@ async function vContab(){
     <span class="grow"><b>${esc(m.concepto)}</b>${nJus(m)?' 📎':''}${!nJus(m)&&!m.anulado&&m.tipo==='gasto'?' <span class="tag warn">Sin justificante</span>':''}<br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+esc(m.proveedor):''}</span></span>
     ${m.anulado?'<span class="tag bad">Anulado</span>':''}<b style="white-space:nowrap;color:${m.tipo==='gasto'?'var(--bad)':'var(--ok)'}">${m.tipo==='gasto'?'−':'+'}${eurC(m.importe)}</b></a>`;
   $('#main').innerHTML=`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Contabilidad ${a}</h2>${selAnioCont()}</div>
-    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto o el PDF de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen en su pestaña «Cuentas del club», sin nombres.</p>
+    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto o el PDF de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen y cada apunte con sus notas y su factura en su pestaña «Cuentas del club».</p>
     <div class="flex"><button class="btn sun" onclick="editarMov(null,'gasto')">➖ Apuntar un gasto</button><button class="btn sec" onclick="editarMov(null,'ingreso')">➕ Apuntar otro ingreso</button><button class="btn sec" onclick="nuevoTraspaso()">🔁 Pasar dinero entre banco y caja</button>${a===CONT_INI?`<button class="btn sec" onclick="saldoInicial()">📅 Dinero al empezar</button>`:''}<button class="btn sec" onclick="descargarCont(${a})">⬇️ Descargar para Excel</button></div>${notaInicioCont(a)}</div>`
     + htmlResumenCont(r.data||{ingresos:[],gastos:[],meses:[]},true) + htmlPresup(a,r.data||{},true)
     + `<div class="card"><h2>Apuntes de ${a}</h2><div class="lista">
@@ -2233,8 +2246,8 @@ async function editarMov(id,tipo){
     <label>Importe (€)</label><input id="mvI" inputmode="decimal" value="${m?String(m.importe).replace('.',','):''}" placeholder="Por ejemplo: 120,50">
     <label>${tipo==='gasto'?'A quién se paga':'De quién viene'} <span class="muted">(opcional; no lo ven los socios)</span></label><input id="mvP" maxlength="120" value="${esc(m?.proveedor)}">
     <label>${tipo==='gasto'?'¿De dónde sale el dinero?':'¿Dónde entra el dinero?'}</label><select id="mvK">${Object.entries(CUENTAS).map(([k,t])=>`<option value="${k}"${(m?.cuenta||'banco')===k?' selected':''}>${t}</option>`).join('')}</select>
-    <label>Notas <span class="muted">(opcional)</span></label><textarea id="mvN" rows="2">${esc(m?.notas)}</textarea>
-    <label>${tipo==='gasto'?'Factura o ticket':'Justificante'} <span class="muted">(foto o PDF; solo lo ve la junta)</span></label>${m&&m.fotos?galeria('cont',m.id,m.fotos):''}<div id="jusL"></div>
+    <label>Notas <span class="muted">(opcional; las ven los socios)</span></label><textarea id="mvN" rows="2">${esc(m?.notas)}</textarea>
+    <label>${tipo==='gasto'?'Factura o ticket':'Justificante'} <span class="muted">(foto o PDF; lo ven los socios)</span></label>${m&&m.fotos?galeria('cont',m.id,m.fotos):''}<div id="jusL"></div>
     <p class="err" id="mvE"></p>
     <div class="flex" style="margin-top:12px">${m&&m.anulado?'':`<button class="btn" id="mvB" onclick="guardarMov(${id||'null'},'${tipo}')">Guardar</button>`}${m&&!m.anulado?`<button class="btn sec" onclick="anularMov(${id})">Anular este apunte</button>`:''}</div>
     ${m?`<p class="muted" style="font-size:13px">Apuntado por ${esc(m.creado_por)} el ${fLargaTS(m.creado_en)}${m.editado_en?` · cambiado por ${esc(m.editado_por)} el ${fLargaTS(m.editado_en)}`:''}.</p>`:''}`;
