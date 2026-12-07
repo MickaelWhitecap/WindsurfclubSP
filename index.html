@@ -2209,10 +2209,10 @@ async function vContab(){
   const efe=pagosA.filter(p=>cuentaPago(p)==='caja').reduce((s,p)=>s+Number(p.importe),0);
   const pend=S.cuotas.filter(c=>c.anio===a&&c.estado==='pendiente').reduce((s,c)=>s+Number(c.importe)-Number(c.descuento),0);
   const fila=m=>`<a href="#" onclick="editarMov(${m.id});return false" style="${m.anulado?'opacity:.55':''}"><span class="muted" style="min-width:52px;font-size:14px">${new Date(m.fecha+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
-    <span class="grow"><b>${esc(m.concepto)}</b>${m.fotos?' 📎':''}<br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+esc(m.proveedor):''}</span></span>
+    <span class="grow"><b>${esc(m.concepto)}</b>${nJus(m)?' 📎':''}${!nJus(m)&&!m.anulado&&m.tipo==='gasto'?' <span class="tag warn">Sin justificante</span>':''}<br><span class="muted" style="font-size:14px">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'} · ${esc(m.categoria)}${m.proveedor?' · '+esc(m.proveedor):''}</span></span>
     ${m.anulado?'<span class="tag bad">Anulado</span>':''}<b style="white-space:nowrap;color:${m.tipo==='gasto'?'var(--bad)':'var(--ok)'}">${m.tipo==='gasto'?'−':'+'}${eurC(m.importe)}</b></a>`;
   $('#main').innerHTML=`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Contabilidad ${a}</h2>${selAnioCont()}</div>
-    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen en su pestaña «Cuentas del club», sin nombres.</p>
+    <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto o el PDF de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen en su pestaña «Cuentas del club», sin nombres.</p>
     <div class="flex"><button class="btn sun" onclick="editarMov(null,'gasto')">➖ Apuntar un gasto</button><button class="btn sec" onclick="editarMov(null,'ingreso')">➕ Apuntar otro ingreso</button><button class="btn sec" onclick="nuevoTraspaso()">🔁 Pasar dinero entre banco y caja</button>${a===CONT_INI?`<button class="btn sec" onclick="saldoInicial()">📅 Dinero al empezar</button>`:''}<button class="btn sec" onclick="descargarCont(${a})">⬇️ Descargar para Excel</button></div>${notaInicioCont(a)}</div>`
     + htmlResumenCont(r.data||{ingresos:[],gastos:[],meses:[]},true) + htmlPresup(a,r.data||{},true)
     + `<div class="card"><h2>Apuntes de ${a}</h2><div class="lista">
@@ -2220,7 +2220,7 @@ async function vContab(){
       ${[...movs.map(m=>({f:m.fecha,id:m.id,h:fila(m)})),...tras.map(t=>({f:t.fecha,id:t.id,h:filaT(t)}))].sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:y.id-x.id).map(x=>x.h).join('')||'<p class="muted" style="padding:0 10px">Todavía no hay gastos ni otros ingresos apuntados.</p>'}</div></div>` + htmlCuentasAnuales(true);
 }
 
-function editarMov(id,tipo){
+async function editarMov(id,tipo){
   const m=id?S.contMov.find(x=>x.id===id):null; tipo=m?m.tipo:tipo; limpiarAdj('cont');
   const cats=[...new Set([...(tipo==='gasto'?CAT_GASTO:CAT_INGRESO),...S.contMov.filter(x=>x.tipo===tipo).map(x=>x.categoria)])];
   const hoy=new Date().toISOString().slice(0,10), fecha=m?m.fecha:(hoy<CONT_DESDE?CONT_DESDE:hoy);
@@ -2234,12 +2234,42 @@ function editarMov(id,tipo){
     <label>${tipo==='gasto'?'A quién se paga':'De quién viene'} <span class="muted">(opcional; no lo ven los socios)</span></label><input id="mvP" maxlength="120" value="${esc(m?.proveedor)}">
     <label>${tipo==='gasto'?'¿De dónde sale el dinero?':'¿Dónde entra el dinero?'}</label><select id="mvK">${Object.entries(CUENTAS).map(([k,t])=>`<option value="${k}"${(m?.cuenta||'banco')===k?' selected':''}>${t}</option>`).join('')}</select>
     <label>Notas <span class="muted">(opcional)</span></label><textarea id="mvN" rows="2">${esc(m?.notas)}</textarea>
-    <label>${tipo==='gasto'?'Foto de la factura o ticket':'Foto del justificante'}</label>${m&&m.fotos?galeria('cont',m.id,m.fotos)+'<p class="muted" style="font-size:14px">Para cambiar la foto, anula este apunte y apúntalo otra vez.</p>':selectorFotos('cont')}
+    <label>${tipo==='gasto'?'Factura o ticket':'Justificante'} <span class="muted">(foto o PDF; solo lo ve la junta)</span></label>${m&&m.fotos?galeria('cont',m.id,m.fotos):''}<div id="jusL"></div>
     <p class="err" id="mvE"></p>
     <div class="flex" style="margin-top:12px">${m&&m.anulado?'':`<button class="btn" id="mvB" onclick="guardarMov(${id||'null'},'${tipo}')">Guardar</button>`}${m&&!m.anulado?`<button class="btn sec" onclick="anularMov(${id})">Anular este apunte</button>`:''}</div>
     ${m?`<p class="muted" style="font-size:13px">Apuntado por ${esc(m.creado_por)} el ${fLargaTS(m.creado_en)}${m.editado_en?` · cambiado por ${esc(m.editado_por)} el ${fLargaTS(m.editado_en)}`:''}.</p>`:''}`;
   if(!dlg.open) dlg.showModal(); pintarAdj();
+  JUS={lista:[...(m?.justificantes||[])],quitar:[],nuevos:[],url:{},solo:!!(m&&m.anulado)}; pintarJus();
+  if(JUS.lista.length){ const {data}=await sb.storage.from('justificantes').createSignedUrls(JUS.lista.map(j=>j.f),3600); (data||[]).forEach((d,i)=>{ if(d&&d.signedUrl) JUS.url[JUS.lista[i].f]=d.signedUrl; }); pintarJus(); }
 }
+// Justificantes de cada apunte (fotos o PDF): almacén privado «justificantes», solo la junta
+let JUS={lista:[],quitar:[],nuevos:[],url:{},solo:false};
+const nJus = m => (m.fotos||0)+((m.justificantes||[]).length);
+const icoJus = n => /\.pdf$/i.test(n)?'📄':'🖼️';
+function pintarJus(){ const e=$('#jusL'); if(!e) return;
+  const fila=(ico,nombre,enlace,quitar,extra='')=>`<div class="flex" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow" style="word-break:break-word">${ico} ${enlace?`<a href="${esc(enlace)}" target="_blank" rel="noopener">${esc(nombre)}</a>`:esc(nombre)}${extra}</span>${quitar&&!JUS.solo?`<button class="btn sec small" title="Quitar" onclick="${quitar}">✕ Quitar</button>`:''}</div>`;
+  const h=JUS.lista.map((j,i)=>fila(icoJus(j.f),j.n||'Justificante',JUS.url[j.f],`quitarJus(${i})`)).join('')
+    +JUS.nuevos.map((x,i)=>fila(icoJus(x.ext==='pdf'?'.pdf':''),x.n,'',`quitarJusN(${i})`,' <span class="muted" style="font-size:14px">(se sube al guardar)</span>')).join('');
+  e.innerHTML=(h||(JUS.solo?'<p class="muted" style="font-size:14px">Sin justificante.</p>':''))+(JUS.solo?'':`<div class="flex" style="margin-top:8px"><button class="btn sec small" onclick="elegirJus()">📎 Añadir foto o PDF</button><span class="muted" style="font-size:14px">Puedes poner varios. Pulsa «Guardar» después.</span></div>`);
+}
+function quitarJus(i){ JUS.quitar.push(JUS.lista[i]); JUS.lista.splice(i,1); pintarJus(); }
+function quitarJusN(i){ JUS.nuevos.splice(i,1); pintarJus(); }
+function elegirJus(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*,application/pdf,.pdf'; inp.multiple=true; inp.style.display='none'; document.body.appendChild(inp);
+  inp.onchange=async()=>{ const fs=[...inp.files]; inp.remove();
+    for(const f of fs){ const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+      if(pdf){ if(f.size>15*1024*1024){ aviso(`«${f.name}» ocupa más de 15 MB. Prueba con un PDF más pequeño.`); continue; } JUS.nuevos.push({blob:f,ext:'pdf',n:f.name.slice(0,150)}); }
+      else { try{ JUS.nuevos.push({blob:await reducirFoto(f),ext:'jpg',n:(f.name||'Foto').replace(/\.[^.]+$/,'').slice(0,140)+'.jpg'}); }catch(e){ aviso('No se ha podido leer una de las imágenes. Prueba con otra foto o con un PDF.'); } } }
+    pintarJus(); };
+  inp.click();
+}
+async function guardarJus(id){ // sube los nuevos, quita los quitados y guarda la lista; devuelve cuántos no se han podido subir
+  let fallos=0; const lista=[...JUS.lista];
+  for(const x of JUS.nuevos){ const f=`${id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${x.ext}`;
+    const {error}=await sb.storage.from('justificantes').upload(f,x.blob,{contentType:x.ext==='pdf'?'application/pdf':'image/jpeg'}); if(error) fallos++; else lista.push({f,n:x.n}); }
+  if(JUS.quitar.length) await sb.storage.from('justificantes').remove(JUS.quitar.map(j=>j.f));
+  if(JUS.nuevos.length||JUS.quitar.length) await q(sb.from('contab_movimientos').update({justificantes:lista}).eq('id',id));
+  return fallos; }
 async function guardarMov(id,tipo){
   const m=id?S.contMov.find(x=>x.id===id):null, E=t=>{ $('#mvE').textContent=t; };
   const fecha=$('#mvF').value, cat=$('#mvC').value==='+'?$('#mvC2').value.trim():$('#mvC').value, concepto=$('#mvT').value.trim(), importe=leerEuros($('#mvI').value);
@@ -2247,18 +2277,17 @@ async function guardarMov(id,tipo){
   if(cat.length<2) return E('Escribe el nombre de la categoría.');
   if(concepto.length<2) return E('Escribe el concepto.');
   if(!importe||importe<=0) return E('Escribe el importe, por ejemplo 120,50.');
-  const fotos=ADJ.cont||[], row={tipo,fecha,categoria:cat,concepto,importe,proveedor:$('#mvP').value.trim()||null,cuenta:$('#mvK').value,notas:$('#mvN').value.trim()||null};
-  if(!m||!m.fotos) row.fotos=fotos.length;
+  const row={tipo,fecha,categoria:cat,concepto,importe,proveedor:$('#mvP').value.trim()||null,cuenta:$('#mvK').value,notas:$('#mvN').value.trim()||null};
   $('#mvB').disabled=true; let nid=id;
   try{
     if(m) await q(sb.from('contab_movimientos').update(row).eq('id',id));
     else nid=(await q(sb.from('contab_movimientos').insert(row).select('id')))[0].id;
   }catch(e){ $('#mvB').disabled=false; return; }
-  const ok=(!m||!m.fotos)&&fotos.length?await subirAdj('cont',nid,fotos):fotos.length;
-  limpiarAdj('cont'); dlg.close();
+  let fallos=0; try{ fallos=await guardarJus(nid); }catch(e){ fallos=1; }
+  dlg.close();
   const a=Number(fecha.slice(0,4)); if(a!==anioCont()) contAnio=a;
   await vContab();
-  if(ok<fotos.length) aviso('El apunte está guardado, pero alguna foto no se ha podido subir.'); else hecho();
+  if(fallos) aviso('El apunte está guardado, pero algún justificante no se ha podido subir. Ábrelo y vuelve a añadirlo.'); else hecho();
 }
 async function anularMov(id){
   const motivo=await pedir('¿Anular este apunte?',{label:'Motivo',ayuda:'Por ejemplo: apuntado dos veces',obligatorio:true},{ok:'Anular',peligro:true});
@@ -2294,7 +2323,7 @@ function descargarCont(a){
   const n=x=>String(Number(x).toFixed(2)).replace('.',','), c=t=>`"${String(t??'').replace(/"/g,'""')}"`;
   const filas=[...S.pagos.filter(p=>ejercicioPago(p)===a).map(p=>[p.fecha,'Ingreso',catPago(p),`Cuota socio nº ${S.socio[p.socio_id]?.numero??''}`,S.socio[p.socio_id]?.nombre,cuentaPago(p)==='caja'?'Caja':'Banco',n(p.importe),'','']),
     ...(S.contTras||[]).filter(t=>!t.anulado).flatMap(t=>[[t.fecha,'Traspaso','Traspaso',t.concepto||'Traspaso',t.desde==='banco'?'A la caja':'Al banco',t.desde==='banco'?'Banco':'Caja',n(-t.importe),'',''],[t.fecha,'Traspaso','Traspaso',t.concepto||'Traspaso',t.desde==='banco'?'Del banco':'De la caja',t.hacia==='banco'?'Banco':'Caja',n(t.importe),'','']]),
-    ...S.contMov.filter(m=>!m.anulado).map(m=>[m.fecha,m.tipo==='gasto'?'Gasto':'Ingreso',m.categoria,m.concepto,m.proveedor,m.cuenta==='caja'?'Caja':'Banco',n(m.tipo==='gasto'?-m.importe:m.importe),m.fotos?'Sí':'No',m.notas])].sort((x,y)=>x[0]<y[0]?-1:1);
+    ...S.contMov.filter(m=>!m.anulado).map(m=>[m.fecha,m.tipo==='gasto'?'Gasto':'Ingreso',m.categoria,m.concepto,m.proveedor,m.cuenta==='caja'?'Caja':'Banco',n(m.tipo==='gasto'?-m.importe:m.importe),nJus(m)?'Sí':'No',m.notas])].sort((x,y)=>x[0]<y[0]?-1:1);
   const csv='﻿'+[['Fecha','Tipo','Categoría','Concepto','Quién','Cuenta','Importe','Factura','Notas'],...filas].map(f=>f.map(c).join(';')).join('\r\n');
   const l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); l.download=`contabilidad_club_${a}.csv`; document.body.appendChild(l); l.click(); setTimeout(()=>{ URL.revokeObjectURL(l.href); l.remove(); },500);
 }
