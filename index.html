@@ -135,6 +135,8 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .catf{margin:12px 0;font-weight:700}.catf .flex{margin-bottom:5px}.catf b{white-space:nowrap}
 .ocup{display:grid;grid-template-columns:90px 1fr 70px;gap:12px;align-items:center;margin:10px 0;font-weight:700}
 .ocup .n{text-align:right;color:var(--muted);font-size:14px}
+.ocup-total{display:flex;justify-content:flex-end;align-items:baseline;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-weight:700;color:var(--muted)}
+.ocup-total b{color:var(--ink);font-size:18px}.ocup-total .pct{color:var(--ink);font-size:18px;background:var(--sky);padding:2px 10px;border-radius:999px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}
 /* Listas */
 .lista a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;text-decoration:none;color:var(--ink)}.lista a:hover{background:var(--sky)}
@@ -705,6 +707,7 @@ function resumen(){
   <div class="card"><h2>Ocupación por nave</h2>
     <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p>
     ${porNave.map(({n,oc})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="n">${oc} / ${n.capacidad}</span></div>`).join('')}
+    ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); return `<div class="ocup-total"><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
   </div>
   <div class="card" id="regWeb"><p class="muted" style="margin:0">Cargando los socios registrados en la web…</p></div>
   <div class="card"><h2>Para revisar</h2><div class="lista">
