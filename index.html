@@ -529,7 +529,7 @@ function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs})[k]();
+  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
 const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.nave[h.nave_id]?.nombre}));
@@ -1981,17 +1981,52 @@ SUB_COM.forEach(([k])=>{ const f={comunicados:vComunicados,votaciones:vVotacione
   ({comunicados:()=>vComunicados=w,votaciones:()=>vVotaciones=w,sugerencias:()=>vSugerencias=w,tablon:()=>vTablon=w})[k](); });
 
 // ---------- Cuotas y cobros (junta): Campaña y Cuotas de cada año en una sola pestaña ----------
-const SUB_CUO=[['campana','📅 Campaña de cobro'],['cuotas','📋 Cuotas y tarifas']];
+const SUB_CUO=[['campana','📅 Campaña de cobro'],['movs','🏦 Pagos ya punteados'],['cuotas','📋 Cuotas y tarifas']];
 function cabCuotas(k){
   return `<div class="card"><h2 style="margin-bottom:6px">Cuotas y cobros</h2>
-    <div class="seg c4" role="group" aria-label="Apartados">${SUB_CUO.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div>
-    <p class="muted" style="margin:10px 0 0">${k==='campana'?'Fechas, avisos a los socios, pagos avisados y el extracto del banco.':'Todas las cuotas de un año, la tarifa y crear las cuotas de un año nuevo.'}</p></div>`;
+    <div class="seg c4 c3" role="group" aria-label="Apartados">${SUB_CUO.map(([c,tt])=>`<button class="${c===k?'on':''}" onclick="ir('${c}')">${tt}</button>`).join('')}</div>
+    <p class="muted" style="margin:10px 0 0">${k==='campana'?'Fechas, avisos a los socios, pagos avisados y el extracto del banco.':k==='movs'?'Todos los ingresos del banco que ya has punteado: quién pagó, para qué socios y su comentario.':'Todas las cuotas de un año, la tarifa y crear las cuotas de un año nuevo.'}</p></div>`;
 }
-SUB_CUO.forEach(([k])=>{ const f={campana:vCampana,cuotas:vCuotas}[k], w=function(...a){ const r=f.apply(this,a);
+SUB_CUO.forEach(([k])=>{ const f={campana:vCampana,movs:vMovs,cuotas:vCuotas}[k], w=function(...a){ const r=f.apply(this,a);
   if(S.gestor&&!S.previaSocio&&!S.previaEnc&&S.vista===k){ $('#main').insertAdjacentHTML('afterbegin',cabCuotas(k)); document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==='campana')); }
   return r; };
-  ({campana:()=>vCampana=w,cuotas:()=>vCuotas=w})[k](); });
+  ({campana:()=>vCampana=w,movs:()=>vMovs=w,cuotas:()=>vCuotas=w})[k](); });
 
+// ---------- Pagos ya punteados (junta): cada ingreso del banco, para quién fue y el comentario del socio ----------
+let filtroMov='';
+async function vMovs(){
+  $('#main').innerHTML='<div class="card"><p class="muted" style="margin:0">Cargando los movimientos del banco…</p></div>';
+  const ms=await q(sb.from('banco_movimientos').select('*').order('fecha',{ascending:false}).order('nmov',{ascending:false}));
+  if(S.vista!=='movs') return;
+  const S2=Object.fromEntries(S.socios.map(x=>[x.id,x]));
+  const filas=ms.map(m=>{
+    const ref='Banco nº mov '+m.nmov, ps=S.pagos.filter(p=>p.referencia===ref);
+    const ids=[...new Set([...ps.map(p=>p.socio_id),...(m.socios||[])])];
+    const reparto=ids.map(id=>({s:S2[id]||{numero:'?',nombre:'(socio borrado)'}, id, imp:ps.filter(p=>p.socio_id===id).reduce((a,p)=>a+Number(p.importe),0)}));
+    const cids=new Set(ps.map(p=>p.cuota_id).filter(Boolean));
+    const coms=(S.comunicados||[]).filter(x=>x.nota&&(cids.has(x.cuota_id)||(!cids.size&&ids.includes(x.socio_id))));
+    return {m,reparto,coms,txt:[m.concepto,eur(m.importe),fecha(m.fecha),m.nota,...reparto.map(r=>r.s.numero+' '+r.s.nombre),...coms.map(c=>c.nota)].join(' ').toLowerCase()};
+  });
+  const tot=ms.filter(m=>m.resultado==='punteado').reduce((a,m)=>a+Number(m.importe),0);
+  $('#main').innerHTML=`<div class="card">
+    <div class="flex"><h2 class="grow" style="margin:0">Pagos ya punteados (${ms.length})</h2><span class="tag ok">${eur(tot)} anotados como cuotas</span></div>
+    <p class="muted" style="margin:6px 0 0">Cada ingreso del banco que has punteado, con quién lo pagó, a qué socios se repartió y el comentario que dejó el socio. Pulsa un socio para abrir su ficha (allí está el botón «Corregir»). Pulsa un título para ordenar.</p>
+    <input id="fMov" placeholder="Buscar por nº de socio, nombre, importe o comentario" style="margin:12px 0" value="${esc(filtroMov)}">
+    ${ms.length?`<div class="tablewrap"><table class="ordenable" data-id="movs" data-def="0" data-dir="-1"><thead><tr><th data-t="n">Fecha</th><th data-t="t">Quién paga (banco)</th><th data-t="n">Importe</th><th>Para qué socios</th><th>Comentario</th></tr></thead><tbody>
+    ${filas.map(({m,reparto,coms,txt})=>`<tr data-txt="${esc(txt)}"><td data-v="${String(m.fecha).replace(/-/g,'')}${String(m.nmov).padStart(8,'0')}" style="white-space:nowrap">${fecha(m.fecha)}</td>
+      <td>${esc(m.concepto)}${m.resultado==='no_cuota'?'<br><span class="tag">ya estaba apuntado o no era cuota</span>':''}</td>
+      <td data-v="${m.importe}" style="white-space:nowrap"><b>${eur(m.importe)}</b></td>
+      <td>${reparto.map(r=>`<a href="#" onclick="ficha(${r.id});return false" style="display:block;margin:2px 0;text-decoration:none;color:var(--ink)"><span class="num">${r.s.numero}</span> ${esc(r.s.nombre)}${r.imp?` · <b>${eur(r.imp)}</b>`:''}</a>`).join('')||'<span class="muted">—</span>'}${m.nota?`<span class="muted" style="font-size:13px">${esc(m.nota)}</span>`:''}</td>
+      <td>${coms.map(c=>`<div class="pc-nota" style="font-size:14px;margin:2px 0">💬 <span class="num">${S2[c.socio_id]?.numero??''}</span> ${esc(c.nota)}</div>`).join('')||'<span class="muted">—</span>'}</td></tr>`).join('')}
+    </tbody></table></div><p id="movN" class="muted" style="margin:8px 0 0"></p>`:'<p>Todavía no has punteado ningún extracto.</p>'}</div>`;
+  if(S.gestor&&!S.previaSocio&&!S.previaEnc) $('#main').insertAdjacentHTML('afterbegin',cabCuotas('movs'));
+  prepararOrden();
+  const filtra=()=>{ const f=filtroMov.trim().toLowerCase(), n=f.match(/^\d+$/)?f:null; let v=0;
+    document.querySelectorAll('table[data-id="movs"] tbody tr').forEach(tr=>{ const ok=!f||(n?[...tr.querySelectorAll('.num')].some(x=>x.textContent.trim()===n)||tr.dataset.txt.includes(n+' €'):tr.dataset.txt.includes(f)); tr.style.display=ok?'':'none'; if(ok) v++; });
+    const e=$('#movN'); if(e) e.textContent=f?`${v} de ${ms.length} movimientos`:''; };
+  const b=$('#fMov'); if(b) b.oninput=e=>{ filtroMov=e.target.value; filtra(); };
+  filtra();
+}
 // ---------- Resumen (junta): Resumen, Validaciones y Uso de la web en una sola pestaña ----------
 function cabResumen(k){
   const n=(S.cambios||[]).filter(c=>c.estado==='pendiente').length;
@@ -2077,7 +2112,7 @@ function prepararOrden(){
 }
 
 // ---------- Uso de la web (solo junta) ----------
-const NOMBRE_VISTA={yo:'Mi ficha',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
+const NOMBRE_VISTA={yo:'Mi ficha',movs:'Pagos ya punteados',mapa:'Naves (socio)',esperasoc:'Lista de espera (socio)',minave:'Mi nave',global:'Global',junta:'Junta directiva',sugerencias:'Sugerencias',tablon:'Tablón de nave',comunicados:'Comunicados',votaciones:'Votaciones',resumen:'Resumen',socios:'Socios',naves:'Naves',validar:'Validaciones',campana:'Campaña',cuotas:'Cuotas',espera:'Lista de espera',uso:'Uso de la web',contab:'Contabilidad',cuentas:'Cuentas del club'};
 const haceTxt = t => { if(!t) return '<span class="muted">nunca</span>'; const dia=x=>{const f=new Date(x); return Date.UTC(f.getFullYear(),f.getMonth(),f.getDate());}; const d=Math.round((dia(Date.now())-dia(t))/86400e3); return d<1?'hoy':d===1?'ayer':`hace ${d} días`; };
 async function vUso(){
   $('#main').innerHTML='<div class="card"><p class="muted">Cargando…</p></div>';
