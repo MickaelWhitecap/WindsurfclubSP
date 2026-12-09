@@ -1194,9 +1194,11 @@ async function pagarTPV(cuota_id, metodo){
 }
 async function yaPague(cuotaId,socioId){
   if(!await confirmar('Avisaremos a la junta para que compruebe el ingreso en el banco.',{titulo:'¿Ya has hecho la transferencia?',ok:'Sí, ya he pagado'})) return;
-  const nota=($('#pcNota')?.value||'').trim().slice(0,2000)||null;
+  const yo=S.socio[socioId], otros=[...new Set(($('#pcOtros')?.value||'').split(/[^\d]+/).filter(Boolean).map(Number))].filter(n=>n!==yo?.numero);
+  const txt=($('#pcNota')?.value||'').trim();
+  const nota=((otros.length?PC_OTROS+otros.join(' ')+(txt?'\n':''):'')+txt).slice(0,2000)||null;
   await q(sb.from('pagos_comunicados').insert({cuota_id:cuotaId,socio_id:socioId,nota}));
-  await cargar(); vYo(); hecho('Aviso enviado', nota?'La junta verá tu comentario.':'');
+  await cargar(); vYo(); hecho('Aviso enviado', otros.length?'La junta repartirá el pago entre tú y los socios '+otros.join(', ')+'.':nota?'La junta verá tu comentario.':'');
 }
 async function confirmarComunicado(id){
   const pc=S.comunicados.find(x=>x.id===id);
@@ -1226,6 +1228,27 @@ function ptCandidatos(concepto){
     if(sc>bs){ bs=sc; best=[s.id]; } else if(sc&&sc===bs) best.push(s.id); });
   best.forEach(id=>{ if(!out.has(id)) out.set(id,'nombre'); });
   return out;
+}
+// «Ya he pagado»: los socios por los que también paga van en la primera línea del comentario
+const PC_OTROS='Pago también la cuota de los socios: ';
+function pcOtrosDe(nota){ // [{n, seguro}] seguro = lo escribió en la casilla; si no, sale del texto del comentario
+  if(!nota) return []; const out=new Map(), l=nota.split('\n');
+  if(l[0].startsWith(PC_OTROS)) l[0].slice(PC_OTROS.length).split(/[^\d]+/).filter(Boolean).forEach(n=>out.set(Number(n),true));
+  const re=/socios?\s*(?:n(?:[ºo°]|úm(?:ero)?)?\.?\s*)?((?:\d{1,3}(?:\s*(?:,|y|e|\/|-)\s*)?)+)/gi; let m;
+  const resto=l[0].startsWith(PC_OTROS)?l.slice(1).join(' '):nota;
+  while((m=re.exec(resto))) m[1].split(/[^\d]+/).filter(Boolean).forEach(n=>{ if(!out.has(Number(n))) out.set(Number(n),false); });
+  return [...out].map(([n,seguro])=>({n,seguro}));
+}
+function ptExtra(r,mv,usado){ // si el socio avisó de que paga por otros, se añaden a la fila
+  if(!r.ids.length) return r;
+  const debe = id => Math.max(0,ptDebeTotal(id)-(usado[id]||0));
+  const coms=(S.comunicados||[]).filter(x=>!x.revisado&&x.nota&&r.ids.includes(x.socio_id));
+  const extra=[]; coms.forEach(x=>pcOtrosDe(x.nota).forEach(o=>{ const s=activos().find(y=>y.numero===o.n); if(s&&debe(s.id)>0&&!r.ids.includes(s.id)&&!extra.some(e=>e.s.id===s.id)) extra.push({s,seguro:o.seguro,de:S.socio[x.socio_id]}); }));
+  if(!extra.length) return r;
+  const ids=[...r.ids,...extra.map(e=>e.s.id)], total=ids.reduce((a,id)=>a+debe(id),0);
+  const quien=extra.map(e=>e.s.numero).join(', '), de=extra[0].de.numero;
+  if(Math.abs(total-mv.importe)<0.001 && extra.every(e=>e.seguro)) return {ids, estado:'ok', motivo:''};
+  return {ids, estado:'revisar', cuadra:Math.abs(total-mv.importe)<0.001, motivo:`El socio ${de} dice que paga también por ${extra.length>1?'los socios':'el socio'} ${quien}. Lo he añadido: revísalo.${Math.abs(total-mv.importe)<0.001?'':` Entre todos deben ${eur(total)} y paga ${eur(mv.importe)}.`}`};
 }
 function ptProponer(mv,usado){
   const ptDebeT = sid => Math.max(0,ptDebeTotal(sid)-(usado[sid]||0));
@@ -1267,7 +1290,7 @@ async function ptPreparar(mv){
   S.ptPag=await q(sb.from('banco_pagadores').select('*'));
   const ing=mv.filter(m=>m.importe>0), nuevos=ing.filter(m=>!ya.has(m.nmov)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.nmov-b.nmov);
   const usado={};
-  S.punteo={filas:nuevos.map(m=>{ const p=ptProponer(m,usado); const f={...m, ...p, accion:p.estado==='ok'?'confirmar':'dejar', socios:p.ids.map(i=>S.socio[i].numero).join(' ')};
+  S.punteo={filas:nuevos.map(m=>{ const p=ptExtra(ptProponer(m,usado),m,usado); const f={...m, ...p, accion:p.estado==='ok'||p.cuadra?'confirmar':'dejar', socios:p.ids.map(i=>S.socio[i].numero).join(' ')};
     if(f.accion==='confirmar'){ let r=f.importe; p.ids.forEach(id=>{ const x=Math.min(r,Math.max(0,ptDebeTotal(id)-(usado[id]||0))); usado[id]=(usado[id]||0)+x; r-=x; }); }
     return f; }), yaHechos:ing.length-nuevos.length, gastos:mv.length-ing.length};
   S.vista='punteo'; vPunteo();
@@ -1352,6 +1375,8 @@ async function ptConfirmar(){
       await nuevoSaldo(sv.id,resto,an,`Pagó ${eur(ult?ult.importe:f.importe)} el ${fecha(f.fecha)} (${f.concepto}) y sobraron ${eur(resto)}`); }
     await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'punteado',socios:ss.map(s=>s.id),nota:resto>0?'Sobran '+eur(resto)+': a su favor':null}));
   }
+  { const pag=(S.comunicados||[]).filter(x=>!x.revisado&&S.cuotas.find(c=>c.id===x.cuota_id)?.estado==='pagada').map(x=>x.id); // avisos «Ya he pagado» ya resueltos
+    if(pag.length) await q(sb.from('pagos_comunicados').update({revisado:true}).in('id',pag)); }
   for(const f of noc) await q(sb.from('banco_movimientos').insert({nmov:f.nmov,fecha:f.fecha,concepto:f.concepto,importe:f.importe,resultado:'no_cuota',socios:ptSocios(f.socios).filter(s=>!s.falta).map(s=>s.id)}));
   let moviles=0, emails=0;
   if(avisar.length){ try{ const {data}=await sb.functions.invoke('avisar-pago',{body:{socios:[...new Set(avisar)]}}); moviles=data?.ok||0; emails=data?.emails||0; }catch(e){} }
@@ -2599,10 +2624,12 @@ function vYo(prev){
             <ol class="pasos-pago">
               <li>Transfiere a la cuenta del club:${camp.iban?`<div class="copia"><code>${esc(camp.iban)}</code><button class="btn sec small" onclick="copiarTxt('${esc(camp.iban)}',this)">Copiar</button></div>`:''}</li>
               <li>En el concepto escribe:<div class="copia"><code>${esc(concepto)}</code><button class="btn sec small" onclick="copiarTxt('${esc(concepto)}',this)">Copiar</button></div></li>
-              <li>Si quieres, explica algo del pago en el recuadro. Después pulsa «Ya he pagado». Cuando la junta compruebe el ingreso, tu cuota pasará a «pagada».</li></ol>
+              <li>Si pagas también por otros socios, pon sus números. Si quieres, explica algo del pago. Después pulsa «Ya he pagado». Cuando la junta compruebe el ingreso, tu cuota pasará a «pagada».</li></ol>
             ${pc ? `<p class="tag ok" style="font-size:15px;padding:8px 14px">Avisaste del pago el ${new Date(pc.fecha).toLocaleDateString('es-ES')}. La junta lo está comprobando.</p>${pc.nota?`<div class="pc-nota"><b>Tu comentario para la junta</b>${esc(pc.nota)}</div>`:''}`
-                 : `<label class="pc-lab" for="pcNota">Comentario para la junta <span class="muted">(si hace falta)</span></label>
-                    <textarea id="pcNota" class="pc-txt" rows="5" maxlength="2000" placeholder="Por ejemplo: «He pagado también la cuota del socio 71, que es mi hijo» o «La transferencia sale a nombre de mi mujer»." ${puede?'':'disabled'}></textarea>
+                 : `<label class="pc-lab" for="pcOtros">¿Has pagado también la cuota de otros socios? <span class="muted">(si no, déjalo vacío)</span></label>
+                    <input id="pcOtros" inputmode="numeric" maxlength="60" placeholder="Escribe sus números de socio. Ej.: 23 o 23 24" ${puede?'':'disabled'} >
+                    <label class="pc-lab" for="pcNota">Comentario para la junta <span class="muted">(si hace falta)</span></label>
+                    <textarea id="pcNota" class="pc-txt" rows="3" maxlength="2000" placeholder="Por ejemplo: «La transferencia sale a nombre de mi mujer»." ${puede?'':'disabled'}></textarea>
                     <button class="btn sun" ${puede?`onclick="yaPague(${c.id},${yo.id})"`:'disabled'}>Ya he pagado</button>`}</div>
         </div>`;
     }
