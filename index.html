@@ -1301,10 +1301,16 @@ function ptCalc(){ // lo que debe cada socio en cada fila, descontando lo que ya
     if(f.accion==='confirmar'){ let r=f.importe; Object.keys(f.disp).forEach(id=>{ const x=Math.min(r,f.disp[id]); usado[id]=(usado[id]||0)+x; r-=x; }); } });
 }
 function ptSocios(txt){ return [...new Set((txt||'').split(/[^\d]+/).filter(Boolean).map(Number))].map(n=>activos().find(s=>s.numero===n)||{numero:n,falta:true}); }
+function ptHuecos(sid){ // los huecos del socio y lo que cuesta cada uno, para ver si el importe cuadra
+  const hs=huecosDe(sid), a=(ptDebe(sid)[0]?.c.anio)||campanaActual()?.anio, t=tarifaDe(a), pagan=hs.filter(h=>!h.cesion);
+  const lista=hs.map(h=>`${esc(h.nave)} · ${esc(h.codigo)}${h.cesion?' (cesión, no paga)':''}`).join(' · ');
+  const cuenta=t?(pagan.length?` → ${pagan.length} × ${eur(t.precio_hueco)} = <b>${eur(pagan.length*t.precio_hueco)}</b>`:` → cuota de patio <b>${eur(t.cuota_patio)}</b>`):'';
+  return `<span class="pt-huecos">📍 ${hs.length?`${hs.length===1?'1 hueco':hs.length+' huecos'}: ${lista}`:'Sin hueco (patio)'}${cuenta}</span>`;
+}
 function ptInfo(f){
   const ss=ptSocios(f.socios);
   if(!ss.length) return '<span class="muted">Escribe el número de socio.</span>';
-  return ss.map(s=>s.falta?`<span style="color:#c00">No hay ningún socio activo con el número ${s.numero}.</span>`:`<span><span class="num">${s.numero}</span> ${esc(s.nombre)} · debe <b>${eur(f.disp?.[s.id]??ptDebeTotal(s.id))}</b>${(f.disp?.[s.id]??0)<ptDebeTotal(s.id)?' <span class="muted">(el resto lo cubre otro ingreso de esta lista)</span>':''}${(S.comunicados||[]).filter(x=>x.socio_id===s.id&&!x.revisado&&x.nota).map(x=>`<span class="pc-nota" style="display:block;margin-top:4px">💬 <b>Comentario del socio:</b> ${esc(x.nota)}</span>`).join('')}</span>`).join('<br>');
+  return ss.map(s=>s.falta?`<span style="color:#c00">No hay ningún socio activo con el número ${s.numero}.</span>`:`<span><span class="num">${s.numero}</span> ${esc(s.nombre)} · debe <b>${eur(f.disp?.[s.id]??ptDebeTotal(s.id))}</b>${(f.disp?.[s.id]??0)<ptDebeTotal(s.id)?' <span class="muted">(el resto lo cubre otro ingreso de esta lista)</span>':''}${ptHuecos(s.id)}${(S.comunicados||[]).filter(x=>x.socio_id===s.id&&!x.revisado&&x.nota).map(x=>`<span class="pc-nota" style="display:block;margin-top:4px">💬 <b>Comentario del socio:</b> ${esc(x.nota)}</span>`).join('')}</span>`).join('<br>');
 }
 function ptAviso(f){ // comprobación en vivo de lo que ha escrito la junta
   const ss=ptSocios(f.socios); if(!ss.length||ss.some(s=>s.falta)) return 'Falta el socio.';
@@ -1331,7 +1337,7 @@ function vPunteo(){
     <p class="muted" style="margin:6px 0 0">Revisa la lista. Los dudosos están en amarillo: escribe el número de socio (si paga por varios, sepáralos con un espacio) y elige qué hago. Al final, pulsa el botón verde.</p></div>
     ${P.filas.length?`<div class="card">${P.filas.map(fila).join('')}</div>
     <div class="card" style="position:sticky;bottom:8px;z-index:2"><div class="flex"><span class="grow" id="ptRes"></span><button class="btn" id="ptB" onclick="ptConfirmar()"></button></div></div>`:'<div class="card"><p>No hay ingresos nuevos en este extracto.</p></div>'}
-    <style>.pt-fila{border:1px solid var(--line,#ddd);border-left:6px solid var(--ok,#2a9d4b);border-radius:12px;padding:10px 12px;margin:10px 0}.pt-fila.revisar{border-left-color:var(--sun,#f2b705);background:var(--sun-l,#fff8e1)}.pt-fila.ok.dejar{opacity:.65}.pt-motivo{margin:6px 0;font-size:14px}.pt-info{font-size:14px;margin-top:6px}</style>`;
+    <style>.pt-fila{border:1px solid var(--line,#ddd);border-left:6px solid var(--ok,#2a9d4b);border-radius:12px;padding:10px 12px;margin:10px 0}.pt-fila.revisar{border-left-color:var(--sun,#f2b705);background:var(--sun-l,#fff8e1)}.pt-fila.ok.dejar{opacity:.65}.pt-motivo{margin:6px 0;font-size:14px}.pt-info{font-size:14px;margin-top:6px}.pt-huecos{display:block;margin:2px 0 6px;color:var(--ink);font-size:13.5px}</style>`;
   ptCalc(); P.filas.forEach((f,i)=>ptPinta(i,true));
 }
 function ptPinta(i,solo){
