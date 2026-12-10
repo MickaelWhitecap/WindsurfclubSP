@@ -177,6 +177,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .gal{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.gal img{width:110px;height:110px;object-fit:cover;border-radius:10px;cursor:zoom-in;background:var(--sky)}
 .adjsel{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.adjmin{position:relative}.adjmin img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}.adjmin button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-weight:800;cursor:pointer;line-height:1}
 .opcs{display:grid;gap:8px}.opc{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;margin:0;font-size:15px;font-weight:400;color:var(--ink)}.opc input{width:auto;margin-top:3px;flex:none}.opc:has(input:checked){border-color:var(--sea);background:var(--sky)}
+.acts details.act{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}.acts details.act summary{display:flex;cursor:pointer;list-style:none}.acts details.act summary::-webkit-details-marker{display:none}.acts details.act[open]{border-color:var(--sea)}.acts .txt{white-space:pre-wrap}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}.chips button.on{background:var(--sea);color:#fff;border-color:var(--sea)}
 .sug .txt{white-space:pre-wrap}.sug .resp{margin-top:10px;padding:10px 12px;border-left:4px solid var(--mint);background:var(--mint-l);border-radius:10px}
 .formas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:8px}
@@ -476,7 +477,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['actividad','Registro de actividad'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -523,13 +524,13 @@ async function cargar(){
 }
 function usar(v){ try{ sb.rpc('registrar_uso',{p_vista:v}).then(()=>{},()=>{}); }catch(e){} }
 // Pestañas del socio: primero en las que puede hacer algo, luego las de solo consulta
-const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
+const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['actividad','Registro de actividad'],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
 const navHTML = tabs => { let ver=false; return tabs.map(([k,t])=>{ if(k==='|'){ ver=true; return `<span class="navsep" title="Estas pestañas son solo para mirar"><span class="ojo">👁</span><span>${t.replace(' ',' <br>')}</span></span>`; } return `<button data-k="${k}"${ver?' class="ver"':''}>${t}</button>`; }).join(''); };
 function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs})[k]();
+  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
 const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.nave[h.nave_id]?.nombre}));
@@ -2430,6 +2431,102 @@ async function retirarCuentas(id){
 // Documentación oficial del club: la junta sube documentos y elige en cada uno si lo ven los socios
 const tamTxt = b => b>=1048576 ? (b/1048576).toFixed(1).replace('.',',')+' MB' : Math.max(1,Math.round(b/1024))+' KB';
 const icoDoc = n => /\.pdf$/i.test(n)?'📄':/\.(docx?|odt|rtf|txt)$/i.test(n)?'📝':/\.(xlsx?|ods|csv)$/i.test(n)?'📊':/\.(jpe?g|png|gif|webp|heic)$/i.test(n)?'🖼️':'📎';
+// ---------- Registro de actividad: cada socio apunta sus salidas al agua (10/12/2026) ----------
+const MODAL=[['windsurf','Windsurf','⛵'],['kitesurf','Kitesurf','🪁'],['wingsurf','Wingsurf','🌬️'],['paddlesurf','Paddlesurf','🏄'],['kayak','Kayak','🛶']];
+const MOD = Object.fromEntries(MODAL.map(([k,t,i])=>[k,{t,i}]));
+const CON_EQUIPO = m => ['windsurf','kitesurf','wingsurf'].includes(m);
+const MAR_OPC=['Plana','Rizada','Marejadilla','Marejada','Fuerte marejada','Con olas','Mar de fondo'];
+const METEO_OPC=['Levante','Poniente','Viento térmico','Soleado','Nublado','Lluvia','Racheado'];
+function idsActividad(){ return S.previaSocio ? [S.previaSocio, ...menoresDe(S.previaSocio)] : (S.misIds||[]); }
+async function vActividad(){
+  const G=S.gestor&&!S.previaSocio, cab=S.previaSocio?bannerPrevia():'';
+  $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
+  let l=null; { const {data,error}=await sb.rpc('actividades_club'); if(!error) l=data||[]; }
+  if(S.vista!=='actividad') return;
+  if(!l){ $('#main').innerHTML=cab+'<div class="card"><p>No se ha podido cargar el registro. Vuelve a probar más tarde.</p></div>'; return; }
+  const ids=idsActividad(), club=G||S.actVer==='club';
+  S.actividades=l; const nMias=l.filter(a=>ids.includes(a.socio_id)).length;
+  if(!club) l=l.filter(a=>ids.includes(a.socio_id));
+  const filtro=S.actFiltro||'', vis=filtro?l.filter(a=>a.modalidad===filtro):l;
+  const cuenta=k=>l.filter(a=>a.modalidad===k).length;
+  const resumen=`<div class="chips" style="margin:6px 0 4px"><button class="${filtro?'':'on'}" onclick="S.actFiltro='';vActividad()">Todas (${l.length})</button>${MODAL.map(([k,t,i])=>`<button class="${filtro===k?'on':''}" onclick="S.actFiltro='${k}';vActividad()">${i} ${t} (${cuenta(k)})</button>`).join('')}</div>`;
+  const varios=ids.length>1;
+  const quien=a=>{ const so=S.socio[a.socio_id]; if(G&&so) return `<a href="#" onclick="ficha(${so.id});return false"><span class="num">${so.numero}</span> ${esc(so.nombre)}</a>`; if(ids.includes(a.socio_id)) return club||varios?`<span class="num">${a.numero}</span> ${club&&!varios?'Tú':esc(so?.nombre||'')}`:''; return `<span class="num">${a.numero}</span>`; };
+  const dato=(t,v)=>v?`<div><label>${t}</label>${esc(v)}</div>`:'';
+  const fila=a=>`<details class="act"><summary><span class="grow"><b>${MOD[a.modalidad]?.i||''} ${MOD[a.modalidad]?.t||esc(a.modalidad)}</b> · ${fecha(a.fecha)}${quien(a)?` · ${quien(a)}`:''}<br><span class="muted" style="font-size:14px">${esc([a.meteo,a.mar].filter(Boolean).join(' · ')||'Sin datos del tiempo')}</span></span></summary>
+    <div class="row" style="margin-top:8px">${dato('Condiciones meteorológicas',a.meteo)}${dato('Estado de la mar',a.mar)}${dato('Material utilizado',a.material)}${dato('Tabla',a.tabla)}${dato('Vela',a.vela)}${dato('Cometa',a.cometa)}${dato('Foil',a.foil)}</div>
+    ${a.comentarios?`<div><label>Comentarios</label><div class="txt">${esc(a.comentarios)}</div></div>`:''}
+    ${G||!ids.includes(a.socio_id)?'':`<div class="flex" style="margin-top:8px"><button class="btn sec small" onclick="formActividad(${a.id})">✏️ Cambiar</button><button class="btn sec small" onclick="borrarActividad(${a.id})">Borrar</button></div>`}</details>`;
+  const nSoc=new Set(l.map(a=>a.socio_id)).size;
+  $('#main').innerHTML=cab+`<div class="card"><div class="flex"><h2 class="grow" style="margin:0">${G?'Registro de actividad de los socios':'Registro de actividad'}</h2>${G?'':'<button class="btn" onclick="formActividad()">➕ Apuntar una salida</button>'}</div>
+    <p class="muted">${G?`Las salidas que apuntan los socios. ${l.length===1?'1 salida':l.length+' salidas'} de ${nSoc===1?'1 socio':nSoc+' socios'}. Los socios ven las de todos por número de socio, sin nombre; cada uno cambia solo las suyas.`:'Apunta cada vez que salgas al agua: el día, el tiempo, la mar y el material. Todos los socios ven las salidas del club por número de socio, sin nombre.'}</p>
+    ${G?'':`<div class="chips" style="margin:6px 0 10px"><button class="${club?'':'on'}" onclick="S.actVer='mias';vActividad()">👤 Mis salidas (${nMias})</button><button class="${club?'on':''}" onclick="S.actVer='club';vActividad()">👥 Todo el club (${S.actividades.length})</button></div>`}
+    ${l.length?resumen:''}
+    ${vis.length?`<div class="acts">${vis.map(fila).join('')}</div>`:`<p class="muted" style="margin-bottom:0">${l.length?'No hay salidas de esta modalidad.':G||club?'Todavía ningún socio ha apuntado una salida.':'Todavía no has apuntado ninguna salida. Pulsa «➕ Apuntar una salida».'}</p>`}</div>`;
+}
+// Precarga: lo de su última salida de esa modalidad; si no hay, lo que declaró en sus huecos y la nave que ocupa
+const CAMPOS_EQ=[['acMat','material'],['acTa','tabla'],['acV','vela'],['acC','cometa'],['acFo','foil']];
+function modDeTexto(t){ t=(t||'').toLowerCase();
+  return /kite|cometa/.test(t)?'kitesurf':/wing|ala\b/.test(t)?'wingsurf':/pad+[eé]l|paddle|sup\b/.test(t)?'paddlesurf':/kayak|piragua|canoa/.test(t)?'kayak':/windsurf|vela|botavara|m[aá]stil/.test(t)?'windsurf':''; }
+function modDeHueco(h){ const n=S.nave[h.nave_id]||{}, m=modDeTexto(h.material); if(n.tipo==='foil'&&(!m||m==='windsurf')) return 'wingsurf'; return m || (n.tipo==='kayak'?'kayak':'windsurf'); }
+function precargaAct(sid,mod){
+  const ult=(S.actividades||[]).filter(a=>a.socio_id===sid&&(!mod||a.modalidad===mod))[0];
+  if(ult) return {modalidad:ult.modalidad,material:ult.material,tabla:ult.tabla,vela:ult.vela,cometa:ult.cometa,foil:ult.foil,de:'lo de tu última salida'};
+  const hs=(S.huecos||[]).filter(h=>h.socio_id===sid), conM=hs.filter(h=>h.material&&!/no tengo nada/i.test(h.material));
+  const m=mod||(conM[0]?modDeHueco(conM[0]):hs[0]?modDeHueco(hs[0]):'');
+  const delMod=conM.filter(h=>modDeHueco(h)===m), usa=delMod.length?delMod:(mod?[]:conM);
+  return {modalidad:m,material:usa.map(h=>h.material.replace(/\s+/g,' ').trim()).join(' · ').slice(0,300)||null,de:usa.length?'lo que guardas en el club':''};
+}
+function aplicarPrecarga(sid,mod){
+  const p=precargaAct(sid,mod), ant=S.actPre||{};
+  CAMPOS_EQ.forEach(([el,k])=>{ const e=$('#'+el); if(e && (e.value.trim()==='' || e.value===(ant[k]||''))) e.value=p[k]||''; });
+  S.actPre=p; const n=$('#acPre'); if(n) n.innerHTML=p.de?`💡 Hemos rellenado el material con ${p.de}. Cambia lo que haga falta.`:'';
+}
+const sidAct = () => $('#acS')?Number($('#acS').value):idsActividad()[0];
+function formActividad(id){
+  const a=id?S.actividades.find(x=>x.id===id):null, ids=idsActividad();
+  const sid0=ids[0]; S.actPre={};
+  S.actMod=a?a.modalidad:(precargaAct(sid0).modalidad||S.actMod||'windsurf');
+  const v=k=>esc(a?.[k]||'');
+  $('#dlgT').textContent=a?'Cambiar la salida':'Apuntar una salida';
+  $('#dlgB').innerHTML=`${ids.length>1&&!a?`<label>¿Quién ha salido?</label><select id="acS">${ids.map(i=>S.socio[i]).filter(Boolean).map(s=>`<option value="${s.id}">${s.numero} · ${esc(s.nombre)}</option>`).join('')}</select>`:''}
+    ${a?'':'<p class="muted" id="acPre" style="margin:6px 0 0;font-size:14px"></p>'}<label>Modalidad</label><div class="chips" id="acM" style="margin-bottom:4px">${MODAL.map(([k,t,i])=>`<button type="button" data-m="${k}" class="${S.actMod===k?'on':''}">${i} ${t}</button>`).join('')}</div>
+    <label for="acF">Fecha</label><input id="acF" type="date" value="${a?a.fecha:hoy()}" max="${hoy()}">
+    <label for="acT">Condiciones meteorológicas</label><input id="acT" maxlength="200" list="acTl" value="${v('meteo')}" placeholder="Ej.: Poniente 15-20 nudos, sol"><datalist id="acTl">${METEO_OPC.map(o=>`<option value="${o}">`).join('')}</datalist>
+    <label for="acR">Estado de la mar</label><input id="acR" maxlength="200" list="acRl" value="${v('mar')}" placeholder="Por ejemplo: Marejadilla"><datalist id="acRl">${MAR_OPC.map(o=>`<option value="${o}">`).join('')}</datalist>
+    <label for="acMat">Material utilizado</label><input id="acMat" maxlength="300" value="${v('material')}" placeholder="Por ejemplo: traje 4/3, arnés…">
+    <div id="acEq" class="${CON_EQUIPO(S.actMod)?'':'hidden'}">
+      <label for="acTa">Tabla</label><input id="acTa" maxlength="120" value="${v('tabla')}" placeholder="Marca, modelo y litros">
+      <label for="acV">Vela</label><input id="acV" maxlength="120" value="${v('vela')}" placeholder="Marca y metros">
+      <label for="acC">Cometa</label><input id="acC" maxlength="120" value="${v('cometa')}" placeholder="Marca y metros">
+      <label for="acFo">Foil</label><input id="acFo" maxlength="120" value="${v('foil')}" placeholder="Marca y modelo (si has usado foil)">
+    </div>
+    <label for="acCo">Comentarios</label><textarea id="acCo" rows="3" maxlength="2000" placeholder="Cómo ha ido la salida">${v('comentarios')}</textarea>
+    <p class="err" id="acE"></p><div class="flex" style="margin-top:12px"><button class="btn" id="acB" onclick="guardarActividad(${a?a.id:'null'})">Guardar</button><button class="btn sec" onclick="dlg.close()">Cancelar</button></div>`;
+  $('#acM').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.actMod=b.dataset.m; $('#acM').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $('#acEq').classList.toggle('hidden',!CON_EQUIPO(S.actMod)); if(!a) aplicarPrecarga(sidAct(),S.actMod); };
+  if(!a){ aplicarPrecarga(sid0,S.actMod); if($('#acS')) $('#acS').onchange=()=>{ const p=precargaAct(sidAct()); if(p.modalidad){ S.actMod=p.modalidad; $('#acM').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.m===S.actMod)); $('#acEq').classList.toggle('hidden',!CON_EQUIPO(S.actMod)); } aplicarPrecarga(sidAct(),S.actMod); }; }
+  if(!dlg.open) dlg.showModal();
+}
+async function guardarActividad(id){
+  const f=$('#acF').value, val=s=>($(s).value||'').trim()||null, eq=CON_EQUIPO(S.actMod);
+  if(!f) return $('#acE').textContent='Pon la fecha.';
+  if(f>hoy()) return $('#acE').textContent='La fecha no puede ser de un día que aún no ha llegado.';
+  const fila={modalidad:S.actMod,fecha:f,meteo:val('#acT'),mar:val('#acR'),material:val('#acMat'),comentarios:val('#acCo'),
+    tabla:eq?val('#acTa'):null,vela:eq?val('#acV'):null,cometa:eq?val('#acC'):null,foil:eq?val('#acFo'):null};
+  if(S.previaSocio){ dlg.close(); return previa('Aquí el socio guardaría su salida en su registro de actividad.', id?'Salida cambiada':'Salida apuntada'); }
+  $('#acB').disabled=true;
+  try{
+    if(id) await q(sb.from('actividades').update(fila).eq('id',id));
+    else await q(sb.from('actividades').insert({...fila,socio_id:sidAct()}));
+  }catch(e){ $('#acB').disabled=false; return; }
+  dlg.close(); await vActividad(); hecho(id?'Salida cambiada':'Salida apuntada');
+}
+async function borrarActividad(id){
+  if(S.previaSocio) return previa('Aquí el socio borraría esta salida.','Salida borrada');
+  if(!await confirmar('La salida se borrará de tu registro.',{titulo:'¿Borrar esta salida?',ok:'Borrar',peligro:true})) return;
+  try{ await q(sb.from('actividades').delete().eq('id',id)); }catch(e){ return; }
+  await vActividad(); hecho('Salida borrada');
+}
 async function vDocs(){
   const G=S.gestor&&!S.previaSocio, cab=S.previaSocio?bannerPrevia():'';
   $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
@@ -2686,7 +2783,7 @@ function verComoSocio(id){
 function irPrevia(k){
   const id=S.previaSocio; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   S.vista=k; S.previaEnc = k==='minave' ? [...new Set((S.encargados||[]).filter(e=>e.socio_id===id).map(e=>e.nave_id))] : null;
-  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas,docs:vDocs})[k](); window.scrollTo(0,0);
+  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas,docs:vDocs,actividad:vActividad})[k](); window.scrollTo(0,0);
 }
 const bannerPrevia = () => { const s=S.socio[S.previaSocio]; return `<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${s?esc(s.nombre):'el socio'} cuando entra con su email. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`; };
 function volverPanel(){ const deNaves=!!S.previaEnc&&!S.previaSocio; S.previaEnc=null; S.previaSocio=null; if(deNaves){ $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('naves'); return; } $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('socios'); }
