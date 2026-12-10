@@ -1813,7 +1813,15 @@ async function retirarTablon(id){
 const VAPID_PUB='BGZZLbhiNcMl6KZ0njuwyA7N_myffF-G81FsjYeXVkuN9oEd4FPTzciRM_rUlViHDAySKHuzqtOEo04kzGS0ukw';
 const idsCom = () => S.previaSocio ? [S.previaSocio] : (S.misIds||[]);
 const leidoCom = (c,ids) => (S.boletinLeidos||[]).some(l=>l.comunicado_id===c.id&&ids.includes(l.socio_id));
-const comSinLeer = (ids=idsCom()) => ids.length ? (S.boletin||[]).filter(c=>!c.retirado&&!leidoCom(c,ids)) : [];
+// A quién va: todos, una nave (destino_valor = id de la nave) o un deporte (tipo de nave: windsurf, foil, kayak)
+const DEPORTES_COM=[['windsurf','Windsurf'],['foil','Foil (wing y kite)'],['kayak','Kayak']];
+const nomDestCom = c => { const d=c.destino||'todos'; if(d==='nave') return (S.nave&&S.nave[Number(c.destino_valor)]||{}).nombre||'Una nave'; if(d==='deporte') return ((DEPORTES_COM.find(x=>x[0]===c.destino_valor)||[])[1]||c.destino_valor)+' (todas sus naves)'; return 'Todos los socios'; };
+const navesDeSocio = sid => new Set([...(S.huecos||[]).filter(h=>h.socio_id===sid).map(h=>h.nave_id), ...(S.encargados||[]).filter(e=>e.socio_id===sid).map(e=>e.nave_id)]);
+const comPara = (d,v,sid) => { if(!d||d==='todos') return true; const ns=[...navesDeSocio(sid)]; return d==='nave' ? ns.includes(Number(v)) : ns.some(n=>(S.nave[n]||{}).tipo===v); };
+// La base de datos ya solo da al socio los suyos; la junta los recibe todos y aquí se filtran (su propia ficha y «Ver como un socio»)
+const comVisible = (c,ids) => !S.esGestor || ids.some(sid=>comPara(c.destino,c.destino_valor,sid));
+const destinatariosCom = (d,v) => activos().filter(s=>comPara(d,v,s.id));
+const comSinLeer = (ids=idsCom()) => ids.length ? (S.boletin||[]).filter(c=>!c.retirado&&comVisible(c,ids)&&!leidoCom(c,ids)) : [];
 const etiquetaCom = () => { const n=comSinLeer().length; return `Comunicados${n?` <span class="cuenta">${n}</span>`:''}`; };
 function ponerNumeroIcono(){
   if(S.previaSocio||!('setAppBadge' in navigator)) return;
@@ -1839,25 +1847,29 @@ function avisoCom(){
 const tarjetaCom = (c,nuevo,G) => {
   const lect=new Set((S.boletinLeidos||[]).filter(l=>l.comunicado_id===c.id).map(l=>l.socio_id)).size;
   return `<div class="sug ${nuevo?'com-nuevo':''}"><div class="flex"><b class="grow">📣 ${esc(c.titulo)}</b>${nuevo?'<span class="tag warn">Nuevo</span>':''}${G&&c.retirado?'<span class="tag bad">Retirado</span>':''}</div>
-    <p class="muted" style="margin:4px 0 0;font-size:13px">La junta directiva · ${fLargaTS(c.fecha)}</p><div class="txt" style="margin-top:8px">${esc(c.texto)}</div>${galeria('com',c.id,c.fotos)}${!G&&(S.votaciones||[]).some(v=>v.comunicado_id===c.id&&abiertaVot(v))?`<div class="flex" style="margin-top:10px"><button class="btn sun small" onclick="ir('votaciones')">🗳️ Ir a votar</button></div>`:''}
-    ${G?`<p class="muted" style="margin:10px 0 0;font-size:14px">Leído por ${lect} de ${activos().length} socios · Aviso en ${c.moviles_avisados} móvil${c.moviles_avisados===1?'':'es'}</p>${c.retirado?'':`<div class="flex" style="margin-top:8px"><button class="btn sec small" onclick="retirarComJunta(${c.id})">Retirar</button></div>`}`:''}</div>`;
+    <p class="muted" style="margin:4px 0 0;font-size:13px">La junta directiva · ${fLargaTS(c.fecha)}${(c.destino||'todos')!=='todos'?` · <span class="tag">Para: ${esc(nomDestCom(c))}</span>`:''}</p><div class="txt" style="margin-top:8px">${esc(c.texto)}</div>${galeria('com',c.id,c.fotos)}${!G&&(S.votaciones||[]).some(v=>v.comunicado_id===c.id&&abiertaVot(v))?`<div class="flex" style="margin-top:10px"><button class="btn sun small" onclick="ir('votaciones')">🗳️ Ir a votar</button></div>`:''}
+    ${G?`<p class="muted" style="margin:10px 0 0;font-size:14px">Leído por ${lect} de ${destinatariosCom(c.destino,c.destino_valor).length} socios · Aviso en ${c.moviles_avisados} móvil${c.moviles_avisados===1?'':'es'}</p>${c.retirado?'':`<div class="flex" style="margin-top:8px"><button class="btn sec small" onclick="retirarComJunta(${c.id})">Retirar</button></div>`}`:''}</div>`;
 };
 function vComunicados(){
   const G=S.gestor&&!S.previaSocio;
   if(G){
-    $('#main').innerHTML=`<div class="card aviso-camp"><h2>Nuevo comunicado para todos los socios</h2>
-      <p style="margin-top:0">Lo verán todos los socios en su pestaña «Comunicados», firmado como «La junta directiva». Los que tengan los avisos activados recibirán una notificación en el móvil y verán un número en el icono de la app.</p>
+    $('#main').innerHTML=`<div class="card aviso-camp"><h2>Nuevo comunicado</h2>
+      <p style="margin-top:0">Lo verán los socios que elijas en su pestaña «Comunicados», firmado como «La junta directiva». Los que tengan los avisos activados recibirán una notificación en el móvil y verán un número en el icono de la app.</p>
+      <label>A quién va</label><select id="cmD" onchange="cuentaDestCom()"><option value="todos|">Todos los socios</option>
+        <optgroup label="Una nave">${(S.naves||[]).map(n=>`<option value="nave|${n.id}">${esc(n.nombre)}</option>`).join('')}</optgroup>
+        <optgroup label="Un deporte (todas sus naves)">${DEPORTES_COM.map(([k,t])=>`<option value="deporte|${k}">${t}</option>`).join('')}</optgroup></select>
+      <p class="muted" id="cmDn" style="font-size:14px;margin:4px 0 0"></p>
       <label>Título</label><input id="cmT" maxlength="120" placeholder="Por ejemplo: Asamblea general el 15 de diciembre">
       <label>Mensaje</label><textarea id="cmX" rows="6" maxlength="5000" placeholder="Escribe aquí el comunicado…"></textarea>
       <label>Fotos</label>${selectorFotos('com')}
-      <div class="flex" style="margin-top:12px"><button class="btn sun" id="cmB" onclick="publicarComJunta()">Enviar a todos los socios</button><span id="cmOk" class="muted"></span></div>
+      <div class="flex" style="margin-top:12px"><button class="btn sun" id="cmB" onclick="publicarComJunta()">Enviar</button><span id="cmOk" class="muted"></span></div>
       <p class="muted" style="font-size:14px;margin-bottom:0">Ahora mismo hay ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} con los avisos activados.</p></div>
       <div id="avisosMovil"></div>
       <div class="card"><h2>Comunicados enviados</h2>${(S.boletin||[]).length?S.boletin.map(c=>tarjetaCom(c,false,true)).join(''):'<p class="muted">Todavía no se ha enviado ninguno.</p>'}</div>`;
-    pintarAdj(); pintarAvisosMovil(); return;
+    pintarAdj(); pintarAvisosMovil(); cuentaDestCom(); return;
   }
-  const ids=idsCom(), lista=(S.boletin||[]).filter(c=>!c.retirado), nuevos=new Set(comSinLeer(ids).map(c=>c.id));
-  $('#main').innerHTML=`${S.previaSocio?bannerPrevia():''}<div class="card"><h2>Comunicados de la junta</h2><p class="muted" style="margin-top:-4px">Aquí la junta directiva informa a todos los socios.</p>
+  const ids=idsCom(), lista=(S.boletin||[]).filter(c=>!c.retirado&&comVisible(c,ids)), nuevos=new Set(comSinLeer(ids).map(c=>c.id));
+  $('#main').innerHTML=`${S.previaSocio?bannerPrevia():''}<div class="card"><h2>Comunicados de la junta</h2><p class="muted" style="margin-top:-4px">Aquí la junta directiva informa a los socios: a todos, a los de tu nave o a los de tu deporte.</p>
     ${lista.length?lista.map(c=>tarjetaCom(c,nuevos.has(c.id),false)).join(''):'<p class="muted">Todavía no hay comunicados.</p>'}</div><div id="avisosMovil"></div>`;
   pintarAdj(); pintarAvisosMovil();
   if(!S.previaSocio&&nuevos.size){
@@ -1903,14 +1915,21 @@ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('messa
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.socios&&!S.previaSocio) q(sb.from('comunicados_junta').select('*').order('fecha',{ascending:false})).then(l=>{ const antes=(S.boletin||[]).length; S.boletin=l; ponerNumeroIcono(); if(!S.gestor&&l.length!==antes){ const b=document.querySelector('#nav button[data-k="comunicados"]'); if(b) b.innerHTML=etiquetaCom(); } }).catch(()=>{}); });
 async function publicarComJunta(){
   const titulo=$('#cmT').value.trim(), texto=$('#cmX').value.trim(), fotos=ADJ.com||[];
+  const [destino,v]=$('#cmD').value.split('|'), destino_valor=destino==='todos'?null:v, n=destinatariosCom(destino,destino_valor).length, para=nomDestCom({destino,destino_valor});
   if(titulo.length<3||texto.length<3){ $('#cmOk').textContent='Escribe el título y el mensaje.'; return; }
-  if(!await confirmar(`Lo verán los ${activos().length} socios en la web, y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`,{titulo:'¿Enviar el comunicado a todos los socios?',ok:'Enviar'})) return;
+  if(!n){ $('#cmOk').textContent='No hay ningún socio en esa nave o deporte.'; return; }
+  if(!await confirmar(destino==='todos'?`Lo verán los ${n} socios en la web, y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`:`Lo verán solo los ${n} socios de ${para} en la web. Los que tengan los avisos activados recibirán el aviso en el móvil.`,{titulo:destino==='todos'?'¿Enviar el comunicado a todos los socios?':`¿Enviar el comunicado a ${para}?`,ok:'Enviar'})) return;
   $('#cmB').disabled=true; $('#cmOk').textContent='Enviando…';
-  let c; try{ [c]=await q(sb.from('comunicados_junta').insert({titulo,texto,fotos:fotos.length}).select('id')); }catch(e){ $('#cmB').disabled=false; $('#cmOk').textContent=''; return; }
+  let c; try{ [c]=await q(sb.from('comunicados_junta').insert({titulo,texto,fotos:fotos.length,destino,destino_valor}).select('id')); }catch(e){ $('#cmB').disabled=false; $('#cmOk').textContent=''; return; }
   const ok = fotos.length ? await subirAdj('com',c.id,fotos) : 0;
   const {data,error}=await sb.functions.invoke('avisar-comunicado',{body:{id:c.id}});
   limpiarAdj('com'); await cargar(); vComunicados(); hecho('Comunicado enviado');
-  $('#cmOk').textContent = (ok<fotos.length?'Enviado, pero alguna foto no se ha podido subir. ':'¡Enviado! Ya lo ven todos los socios. ') + (error?'No se ha podido avisar en los móviles.':`Aviso enviado a ${data.ok} móvil${data.ok===1?'':'es'}.`);
+  $('#cmOk').textContent = (ok<fotos.length?'Enviado, pero alguna foto no se ha podido subir. ':(destino==='todos'?'¡Enviado! Ya lo ven todos los socios. ':`¡Enviado! Ya lo ven los socios de ${para}. `)) + (error?'No se ha podido avisar en los móviles.':`Aviso enviado a ${data.ok} móvil${data.ok===1?'':'es'}.`);
+}
+function cuentaDestCom(){
+  const el=$('#cmDn'), d=$('#cmD'); if(!el||!d) return;
+  const [destino,v]=d.value.split('|'), n=destinatariosCom(destino,destino==='todos'?null:v).length;
+  el.textContent = destino==='todos' ? `Lo recibirán los ${n} socios.` : `Lo recibirán ${n} socio${n===1?'':'s'}: los que tienen hueco ${destino==='nave'?'en esta nave':'en alguna nave de este deporte'} y su encargado.`;
 }
 async function retirarComJunta(id){
   if(!await confirmar('El comunicado dejará de verse en la web de los socios. No se borra.',{ok:'Retirar'})) return;
