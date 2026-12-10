@@ -356,7 +356,12 @@ $('#bCrear').onclick = async () => {
   if(!email){ $('#lErr').textContent='Escribe tu email.'; return; }
   if(pass.length<8){ $('#lErr').textContent='La contraseña debe tener al menos 8 caracteres.'; return; }
   if(!$('#lPriv').checked){ $('#lErr').textContent='Para crear tu acceso, marca la casilla de protección de datos.'; return; }
-  const {error} = await sb.auth.signUp({email, password:pass, options:{emailRedirectTo: location.origin+location.pathname}});
+  const {data, error} = await sb.auth.signUp({email, password:pass, options:{emailRedirectTo: location.origin+location.pathname}});
+  // Si el email ya tenía acceso, Supabase no da error ni manda email (devuelve el usuario sin identidades): hay que decirlo claro.
+  if(!error && data && data.user && Array.isArray(data.user.identities) && data.user.identities.length===0){
+    $('#lErr').textContent='Ese email ya tiene acceso. Escribe tu contraseña y pulsa «Entrar». Si no la recuerdas, pulsa «He olvidado mi contraseña» y te llegará un email para poner una nueva.';
+    return;
+  }
   $('#lErr').textContent = error ? errorES(error.message) : 'Te hemos enviado un email para confirmar tu acceso. Ábrelo y vuelve aquí para entrar.';
 };
 $('#bOlvido').onclick = async e => {
