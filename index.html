@@ -178,6 +178,14 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .adjsel{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.adjmin{position:relative}.adjmin img{width:72px;height:72px;object-fit:cover;border-radius:10px;display:block}.adjmin button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--coral);color:#fff;font-weight:800;cursor:pointer;line-height:1}
 .opcs{display:grid;gap:8px}.opc{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;margin:0;font-size:15px;font-weight:400;color:var(--ink)}.opc input{width:auto;margin-top:3px;flex:none}.opc:has(input:checked){border-color:var(--sea);background:var(--sky)}
 .acts details.act{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:var(--card)}.acts details.act summary{display:flex;cursor:pointer;list-style:none}.acts details.act summary::-webkit-details-marker{display:none}.acts details.act[open]{border-color:var(--sea)}.acts .txt{white-space:pre-wrap}
+.ventas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.anu{display:flex;flex-direction:column;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:0;overflow:hidden;cursor:pointer}.anu:hover{border-color:var(--sea)}.anu.vendido{opacity:.6}
+.anu-foto{position:relative;height:150px;background:var(--sky);display:flex;align-items:center;justify-content:center;font-size:48px}.anu-foto img{width:100%;height:100%;object-fit:cover}.anu-foto .cuenta{position:absolute;top:8px;right:8px;background:var(--coral);color:#fff;border-radius:999px;font-size:13px;font-weight:800;min-width:24px;height:24px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center}
+.chips .cuenta{background:var(--coral);color:#fff;border-radius:999px;font-size:12px;font-weight:800;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;margin-left:4px}
+.anu-txt{padding:10px 12px}.anu-precio{font-size:20px;font-weight:800;color:var(--sea-d)}
+.vendedor{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;background:var(--bg)}
+.hilo{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;margin:6px 0 8px}.msgv{max-width:85%;align-self:flex-start;background:var(--sky);border-radius:12px 12px 12px 4px;padding:8px 12px;white-space:pre-wrap}.msgv.yo{align-self:flex-end;background:var(--mint-l);border-radius:12px 12px 4px 12px}.msgv small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+details.convv{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:8px}details.convv summary{cursor:pointer;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}.chips button.on{background:var(--sea);color:#fff;border-color:var(--sea)}
 .sug .txt{white-space:pre-wrap}.sug .resp{margin-top:10px;padding:10px 12px;border-left:4px solid var(--mint);background:var(--mint-l);border-radius:10px}
 .formas{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:8px}
@@ -482,7 +490,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['actividad','Registro de actividad'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['actividad','Registro de actividad'],['venta','Venta de material'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -520,6 +528,7 @@ async function cargar(){
     S.historial = await q(sb.from('historial').select('*').order('id',{ascending:false}));
   }
   if(!S.gestor){ const {data}=await sb.rpc('encargados_de_mis_naves'); S.misEncargados=data||[]; }
+  await cargarVentaMsgs();
   { const {data}=await sb.from('tutores').select('*'); S.tutores=(data||[]).filter(t=>!t.hasta||t.hasta>=hoy()); }
   if(S.gestor){ S.junta = await q(sb.from('junta_cargos').select('*').order('orden').order('id')); }
   else { const {data}=await sb.rpc('junta_directiva_cargos'); S.junta=data||[]; }
@@ -529,13 +538,13 @@ async function cargar(){
 }
 function usar(v){ try{ sb.rpc('registrar_uso',{p_vista:v}).then(()=>{},()=>{}); }catch(e){} }
 // Pestañas del socio: primero en las que puede hacer algo, luego las de solo consulta
-const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['actividad','Registro de actividad'],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
+const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['actividad','Registro de actividad'],['venta',etiquetaVenta()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
 const navHTML = tabs => { let ver=false; return tabs.map(([k,t])=>{ if(k==='|'){ ver=true; return `<span class="navsep" title="Estas pestañas son solo para mirar"><span class="ojo">👁</span><span>${t.replace(' ',' <br>')}</span></span>`; } return `<button data-k="${k}"${ver?' class="ver"':''}>${t}</button>`; }).join(''); };
 function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad})[k]();
+  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad,venta:vVenta})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
 const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.nave[h.nave_id]?.nombre}));
@@ -1830,7 +1839,7 @@ const comSinLeer = (ids=idsCom()) => ids.length ? (S.boletin||[]).filter(c=>!c.r
 const etiquetaCom = () => { const n=comSinLeer().length; return `Comunicados${n?` <span class="cuenta">${n}</span>`:''}`; };
 function ponerNumeroIcono(){
   if(S.previaSocio||!('setAppBadge' in navigator)) return;
-  const n=comSinLeer(S.misIdsReal||[]).length;
+  const n=comSinLeer(S.misIdsReal||[]).length+ventaSinLeer().length;
   (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
 }
 function avisoNac(yo,previa,menor){
@@ -1916,7 +1925,8 @@ async function desactivarAvisos(){
   try{ const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if(sub){ await sb.rpc('quitar_suscripcion',{p_endpoint:sub.endpoint}); await sub.unsubscribe(); } }catch(e){}
   pintarAvisosMovil();
 }
-if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&['comunicados','yo'].includes(e.data.ir)&&S.socios){ cargar().then(()=>{ if(!S.gestor) $('#nav').innerHTML=navHTML(TABS=tabsSocio(S.misNaves.length, navesTablon().ver.length)); ir(S.gestor&&e.data.ir==='yo'?'resumen':e.data.ir); }); } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.socios&&!S.previaSocio&&!S.gestor) cargarVentaMsgs().then(()=>{ ponerEtiquetaVenta(); ponerNumeroIcono(); }).catch(()=>{}); });
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&['comunicados','yo','venta'].includes(e.data.ir)&&S.socios){ cargar().then(()=>{ if(!S.gestor) $('#nav').innerHTML=navHTML(TABS=tabsSocio(S.misNaves.length, navesTablon().ver.length)); ir(S.gestor&&e.data.ir==='yo'?'resumen':e.data.ir); }); } });
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.socios&&!S.previaSocio) q(sb.from('comunicados_junta').select('*').order('fecha',{ascending:false})).then(l=>{ const antes=(S.boletin||[]).length; S.boletin=l; ponerNumeroIcono(); if(!S.gestor&&l.length!==antes){ const b=document.querySelector('#nav button[data-k="comunicados"]'); if(b) b.innerHTML=etiquetaCom(); } }).catch(()=>{}); });
 async function publicarComJunta(){
   const titulo=$('#cmT').value.trim(), texto=$('#cmX').value.trim(), fotos=ADJ.com||[];
@@ -2551,6 +2561,151 @@ async function borrarActividad(id){
   try{ await q(sb.from('actividades').delete().eq('id',id)); }catch(e){ return; }
   await vActividad(); hecho('Salida borrada');
 }
+// ---------- Venta de material entre socios (11/12/2026) ----------
+// Anuncios: todos los socios los ven con número y nombre del vendedor. Mensajes: solo comprador y vendedor (ni la junta).
+const CAT_V=[['windsurf','Windsurf','⛵'],['kitesurf','Kitesurf','🪁'],['wingsurf','Wingsurf','🌬️'],['paddlesurf','Paddlesurf','🏄'],['kayak','Kayak','🛶'],['foil','Foil','🛩️'],['neopreno','Neoprenos y ropa','🩱'],['otro','Otras cosas','📦']];
+const CATV=Object.fromEntries(CAT_V.map(([k,t,i])=>[k,{t,i}]));
+const EST_V={venta:['En venta','ok'],reservado:['Reservado','warn'],vendido:['Vendido','bad']};
+const idsVenta = () => S.previaSocio ? [S.previaSocio, ...menoresDe(S.previaSocio)] : (S.misIds||[]);
+const yoVenta = () => idsVenta()[0];
+const precioV = p => p==null||p==='' ? 'Precio a convenir' : Number(p)===0 ? 'Gratis' : eurC(p);
+const horaV = t => { const d=new Date(t); return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}); };
+const ventaSinLeer = () => S.previaSocio||S.gestor ? [] : (S.ventaMsgs||[]).filter(m=>!m.leido_en && !(S.misIds||[]).includes(m.autor_id));
+const etiquetaVenta = () => { const n=ventaSinLeer().length; return `Venta de material${n?` <span class="cuenta">${n}</span>`:''}`; };
+function ponerEtiquetaVenta(){ const b=document.querySelector('#nav button[data-k="venta"]'); if(b&&!S.gestor&&!S.previaSocio) b.innerHTML=etiquetaVenta(); }
+async function cargarVentaMsgs(){ if(S.gestor||!(S.misIds||[]).length){ S.ventaMsgs=[]; return; } const {data,error}=await sb.rpc('venta_mis_mensajes'); if(!error) S.ventaMsgs=data||[]; }
+// Conversaciones de un anuncio: una por cada socio interesado
+function convsDe(a){ const g={}; (S.ventaMsgs||[]).filter(m=>m.anuncio_id===a.id).forEach(m=>{ (g[m.comprador_id]=g[m.comprador_id]||{comprador_id:m.comprador_id,numero:m.c_numero,nombre:m.c_nombre,msgs:[]}).msgs.push(m); }); return Object.values(g); }
+async function vVenta(){
+  const G=S.gestor&&!S.previaSocio, P=!!S.previaSocio, cab=P?bannerPrevia():'';
+  $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
+  let l=null; { const {data,error}=await sb.rpc('anuncios_club'); if(!error) l=data||[]; }
+  if(!G&&!P) await cargarVentaMsgs();
+  if(S.vista!=='venta') return;
+  if(!l){ $('#main').innerHTML=cab+'<div class="card"><p>No se han podido cargar los anuncios. Vuelve a probar más tarde.</p></div>'; return; }
+  S.anuncios=l; ponerEtiquetaVenta();
+  const ids=idsVenta(), mio=a=>ids.includes(a.socio_id), ver=S.ventaVer||'todos', cat=S.ventaCat||'';
+  const conMsgs=new Set((G||P?[]:S.ventaMsgs||[]).map(m=>m.anuncio_id));
+  const sinLeerDe=a=>ventaSinLeer().filter(m=>m.anuncio_id===a.id).length;
+  let vis = ver==='mios' ? l.filter(mio) : ver==='msgs' ? l.filter(a=>conMsgs.has(a.id)) : l;
+  const cuentaCat=k=>vis.filter(a=>a.categoria===k).length;
+  const cats=CAT_V.filter(([k])=>cuentaCat(k));
+  if(cat) vis=vis.filter(a=>a.categoria===cat);
+  const tarjeta=a=>{ const n=sinLeerDe(a), [et,cl]=EST_V[a.estado]||['',''];
+    return `<button class="anu${a.estado==='vendido'?' vendido':''}" onclick="verAnuncio(${a.id})">
+      <div class="anu-foto">${a.fotos?`<img data-adj="venta/${a.id}/1.jpg" alt="">`:`<span>${CATV[a.categoria]?.i||'📦'}</span>`}${n?`<span class="cuenta">${n}</span>`:''}</div>
+      <div class="anu-txt"><b>${esc(a.titulo)}</b><div class="anu-precio">${precioV(a.precio)}</div>
+      <div style="margin:4px 0"><span class="tag ${cl}">${et}</span> <span class="muted" style="font-size:13px">${CATV[a.categoria]?.t||''}</span></div>
+      <div style="font-size:14px">${mio(a)&&!G?'<b>Tu anuncio</b>':`<span class="num">${a.numero}</span> ${esc(a.nombre)}`}</div></div></button>`; };
+  const chipsVer = G ? '' : `<div class="chips" style="margin:6px 0 4px"><button class="${ver==='todos'?'on':''}" onclick="S.ventaVer='todos';vVenta()">🛒 Todos (${l.length})</button><button class="${ver==='mios'?'on':''}" onclick="S.ventaVer='mios';vVenta()">👤 Mis anuncios (${l.filter(mio).length})</button>${P?'':`<button class="${ver==='msgs'?'on':''}" onclick="S.ventaVer='msgs';vVenta()">💬 Con mensajes (${conMsgs.size})${ventaSinLeer().length?` <span class="cuenta">${ventaSinLeer().length}</span>`:''}</button>`}</div>`;
+  const chipsCat = cats.length>1||cat ? `<div class="chips" style="margin:4px 0 10px"><button class="${cat?'':'on'}" onclick="S.ventaCat='';vVenta()">Todo</button>${cats.map(([k,t,i])=>`<button class="${cat===k?'on':''}" onclick="S.ventaCat='${k}';vVenta()">${i} ${t} (${cuentaCat(k)})</button>`).join('')}</div>` : '';
+  const vacio = l.length ? 'No hay anuncios aquí.' : G ? 'Todavía ningún socio ha puesto un anuncio.' : 'Todavía no hay anuncios. ¿Tienes material que ya no usas? Pulsa «➕ Poner un anuncio».';
+  $('#main').innerHTML=cab+`<div class="card"><div class="flex"><h2 class="grow" style="margin:0">Venta de material</h2>${G?'':'<button class="btn" onclick="formAnuncio()">➕ Poner un anuncio</button>'}</div>
+    <p class="muted">${G?`Los anuncios de material que ponen los socios (${l.length}). Los mensajes entre comprador y vendedor son privados: la junta no los ve. Si un anuncio no es adecuado, ábrelo y pulsa «Retirar anuncio».`:'Compra y vende material entre socios del club. Si algo te interesa, abre el anuncio y escribe al vendedor: lo que os escribáis solo lo veis vosotros dos.'}</p>
+    ${chipsVer}${chipsCat}
+    ${vis.length?`<div class="ventas">${vis.map(tarjeta).join('')}</div>`:`<p class="muted" style="margin-bottom:0">${vacio}</p>`}</div>`;
+  pintarAdj();
+}
+// Hilo de mensajes de una conversación
+function hiloVenta(msgs,yoIds){ return msgs.map(m=>{ const yo=yoIds.includes(m.autor_id); return `<div class="msgv ${yo?'yo':''}"><div>${esc(m.texto)}</div><small>${yo?'Tú':''}${yo?' · ':''}${horaV(m.creado_en)}</small></div>`; }).join(''); }
+function verAnuncio(id){
+  const a=(S.anuncios||[]).find(x=>x.id===id); if(!a) return;
+  const G=S.gestor&&!S.previaSocio, P=!!S.previaSocio, ids=idsVenta(), mio=ids.includes(a.socio_id), [et,cl]=EST_V[a.estado]||['',''];
+  const tel=(a.telefono||'').replace(/[^\d+]/g,''), wa=tel?(tel.startsWith('+')?tel.slice(1):(tel.length===9?'34'+tel:tel)):'';
+  const vendedor=`<div class="vendedor"><label>Vendedor</label><div><span class="num">${a.numero}</span> <b>${esc(a.nombre)}</b>${mio&&!G?' (tú)':''}</div>
+    ${a.telefono?`<div style="margin-top:4px">📞 <a href="tel:${esc(tel)}">${esc(a.telefono)}</a>${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${G&&!a.ver_telefono?' <span class="muted" style="font-size:13px">(solo lo ve la junta)</span>':''}</div>`:''}</div>`;
+  let parte='';
+  if(G) parte=`<p class="muted" style="font-size:14px">🔒 Los mensajes entre comprador y vendedor son privados: la junta no los ve.</p><div class="flex" style="margin-top:8px"><button class="btn sec" onclick="borrarAnuncio(${a.id},true)">Retirar anuncio</button></div>`;
+  else if(mio){
+    const cs=convsDe(a);
+    parte=`<div class="flex" style="margin:10px 0 4px;gap:6px"><label style="margin:0">Estado:</label>${Object.entries(EST_V).map(([k,[t]])=>`<button class="btn small ${a.estado===k?'':'sec'}" onclick="estadoAnuncio(${a.id},'${k}')">${t}</button>`).join('')}</div>
+      <div class="flex" style="margin:8px 0 12px"><button class="btn sec small" onclick="formAnuncio(${a.id})">✏️ Cambiar el anuncio</button><button class="btn sec small" onclick="borrarAnuncio(${a.id})">Borrar</button></div>
+      <h3 style="margin:14px 0 6px">💬 Mensajes de socios interesados</h3>
+      ${P?'<p class="muted">Aquí el socio ve los mensajes privados de quien se interesa por su anuncio, y los contesta. La junta no los ve.</p>':cs.length?cs.map(c=>{ const n=c.msgs.filter(m=>!m.leido_en&&!ids.includes(m.autor_id)).length;
+        return `<details class="convv" ${cs.length===1||n?'open':''}><summary><span class="num">${c.numero}</span> ${esc(c.nombre)} · ${c.msgs.length===1?'1 mensaje':c.msgs.length+' mensajes'}${n?` <span class="tag warn">${n} sin leer</span>`:''}</summary>
+          <div class="hilo">${hiloVenta(c.msgs,ids)}</div>
+          <textarea id="vR${c.comprador_id}" rows="2" maxlength="2000" placeholder="Contesta a ${esc(c.nombre)}"></textarea>
+          <div class="flex" style="margin-top:6px"><button class="btn small" onclick="enviarVenta(${a.id},${c.comprador_id})">Enviar</button></div></details>`; }).join(''):'<p class="muted">Todavía no te ha escrito nadie.</p>'}
+      <p class="muted" style="font-size:13px">🔒 Solo lo veis tú y quien te escribe.</p>`;
+  } else {
+    const yo=yoVenta(), msgs=(S.ventaMsgs||[]).filter(m=>m.anuncio_id===a.id&&m.comprador_id===yo);
+    parte=`<h3 style="margin:14px 0 6px">💬 Escribir al vendedor</h3>
+      ${msgs.length?`<div class="hilo">${hiloVenta(msgs,ids)}</div>`:''}
+      ${a.estado==='vendido'?'<p class="muted">Este material ya está vendido.</p>':`<textarea id="vR${yo}" rows="3" maxlength="2000" placeholder="${msgs.length?'Escribe tu mensaje':'Por ejemplo: Hola, me interesa. ¿Cuándo lo puedo ver?'}"></textarea>
+      <div class="flex" style="margin-top:6px"><button class="btn" onclick="enviarVenta(${a.id},${yo})">Enviar</button></div>`}
+      <p class="muted" style="font-size:13px">🔒 Lo que escribas solo lo veis tú y el vendedor. Le llega un aviso al móvil si lo tiene activado.</p>`;
+  }
+  $('#dlgT').textContent=a.titulo;
+  $('#dlgB').innerHTML=`${galeria('venta',a.id,a.fotos)}
+    <div class="anu-precio" style="font-size:24px;margin-top:8px">${precioV(a.precio)}</div>
+    <div style="margin:4px 0 8px"><span class="tag ${cl}">${et}</span> <span class="muted">${CATV[a.categoria]?.i||''} ${CATV[a.categoria]?.t||''} · ${fLargaTS(a.creado_en)}</span></div>
+    ${a.descripcion?`<div class="txt" style="white-space:pre-wrap">${esc(a.descripcion)}</div>`:''}
+    ${vendedor}${parte}`;
+  if(!dlg.open) dlg.showModal();
+  pintarAdj(); const h=[...document.querySelectorAll('#dlgB .hilo')]; h.forEach(x=>x.scrollTop=x.scrollHeight);
+  if(!G&&!P){ const sin=ventaSinLeer().filter(m=>m.anuncio_id===a.id); [...new Set(sin.map(m=>m.comprador_id))].forEach(c=>{ sb.rpc('venta_marcar_leidos',{p_anuncio:a.id,p_comprador:c}).then(()=>{},()=>{}); }); if(sin.length){ sin.forEach(m=>m.leido_en=new Date().toISOString()); ponerEtiquetaVenta(); ponerNumeroIcono(); } }
+}
+async function enviarVenta(anuncio,comprador){
+  const t=$('#vR'+comprador), texto=(t?.value||'').trim();
+  if(!texto){ t?.focus(); return; }
+  if(S.previaSocio) return previa('Aquí el socio enviaría su mensaje privado.','Mensaje enviado');
+  const a=(S.anuncios||[]).find(x=>x.id===anuncio), ids=idsVenta();
+  const autor = a && ids.includes(a.socio_id) ? a.socio_id : comprador;
+  let r; try{ r=await q(sb.from('anuncio_mensajes').insert({anuncio_id:anuncio,comprador_id:comprador,autor_id:autor,texto}).select('id').single()); }catch(e){ return; }
+  sb.functions.invoke('avisar-venta',{body:{mensaje:r.id}}).then(()=>{},()=>{});
+  await cargarVentaMsgs(); verAnuncio(anuncio); hecho('Mensaje enviado');
+}
+function formAnuncio(id){
+  const a=id?(S.anuncios||[]).find(x=>x.id===id):null, v=k=>esc(a?.[k]??'');
+  limpiarAdj('venta'); S.ventaCatF=a?a.categoria:(S.ventaCat||'windsurf');
+  const so=S.socio[yoVenta()], tel=a?a.telefono:so?.telefono;
+  $('#dlgT').textContent=a?'Cambiar el anuncio':'Poner un anuncio';
+  $('#dlgB').innerHTML=`<label for="anT">¿Qué vendes?</label><input id="anT" maxlength="120" value="${v('titulo')}" placeholder="Por ejemplo: Vela Severne Blade 5,3">
+    <label>Tipo de material</label><div class="chips" id="anC" style="margin-bottom:4px">${CAT_V.map(([k,t,i])=>`<button type="button" data-c="${k}" class="${S.ventaCatF===k?'on':''}">${i} ${t}</button>`).join('')}</div>
+    <label for="anP">Precio (€)</label><input id="anP" inputmode="decimal" value="${a&&a.precio!=null?String(a.precio).replace('.',','):''}" placeholder="Por ejemplo: 150 (vacío = a convenir)">
+    <label for="anD">Descripción</label><textarea id="anD" rows="4" maxlength="3000" placeholder="Estado, medidas, año, si tiene algún arreglo…">${v('descripcion')}</textarea>
+    <label>Fotos</label>${a&&a.fotos?`<p class="muted" style="margin:0 0 6px;font-size:14px">Ahora tiene ${a.fotos===1?'1 foto':a.fotos+' fotos'}. Si añades fotos nuevas, sustituyen a las de ahora.</p>`:''}${selectorFotos('venta')}
+    <label class="chk" style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="anTel" ${a?.ver_telefono?'checked':''} style="width:auto"> Mostrar mi teléfono en el anuncio${tel?` (${esc(tel)})`:''}</label>
+    <p class="muted" style="font-size:13px;margin:4px 0 0">En el anuncio sale tu número de socio y tu nombre. Los socios te pueden escribir en privado desde la web.</p>
+    <p class="err" id="anE"></p><div class="flex" style="margin-top:12px"><button class="btn" id="anB" onclick="guardarAnuncio(${a?a.id:'null'})">${a?'Guardar':'Publicar el anuncio'}</button><button class="btn sec" onclick="dlg.close()">Cancelar</button></div>`;
+  $('#anC').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.ventaCatF=b.dataset.c; $('#anC').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); };
+  if(!dlg.open) dlg.showModal();
+}
+async function guardarAnuncio(id){
+  const titulo=$('#anT').value.trim(), pTxt=$('#anP').value.trim().replace(/\s|€/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');
+  if(titulo.length<2) return $('#anE').textContent='Escribe qué vendes.';
+  const precio = pTxt==='' ? null : Number(pTxt);
+  if(precio!==null && (!isFinite(precio)||precio<0)) return $('#anE').textContent='El precio tiene que ser un número, por ejemplo 150 o 49,90.';
+  const fila={titulo,categoria:S.ventaCatF,precio,descripcion:$('#anD').value.trim()||null,ver_telefono:$('#anTel').checked,cambiado_en:new Date().toISOString()};
+  if(S.previaSocio){ dlg.close(); limpiarAdj('venta'); return previa('Aquí el socio publicaría su anuncio y lo verían todos los socios.', id?'Anuncio cambiado':'Anuncio publicado'); }
+  $('#anB').disabled=true; const nuevas=ADJ.venta||[];
+  try{
+    let aid=id, antes=id?((S.anuncios||[]).find(x=>x.id===id)?.fotos||0):0;
+    if(id) await q(sb.from('anuncios').update(fila).eq('id',id));
+    else aid=(await q(sb.from('anuncios').insert({...fila,socio_id:yoVenta()}).select('id').single())).id;
+    if(nuevas.length){ let ok=0;
+      for(let i=0;i<nuevas.length;i++){ const p=`venta/${aid}/${i+1}.jpg`; const {error}=await sb.storage.from('adjuntos').upload(p,nuevas[i].blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}); if(!error){ ok=i+1; delete S.adjUrl[p]; } else break; }
+      const sobran=[]; for(let n=ok+1;n<=antes;n++){ sobran.push(`venta/${aid}/${n}.jpg`); delete S.adjUrl[`venta/${aid}/${n}.jpg`]; }
+      if(sobran.length) sb.storage.from('adjuntos').remove(sobran).then(()=>{},()=>{});
+      await q(sb.from('anuncios').update({fotos:ok}).eq('id',aid));
+      if(ok<nuevas.length) aviso('El anuncio se ha guardado, pero alguna foto no se ha podido subir. Prueba a añadirla otra vez.');
+    }
+  }catch(e){ $('#anB').disabled=false; return; }
+  limpiarAdj('venta'); dlg.close(); if(!id) S.ventaVer='mios'; await vVenta(); hecho(id?'Anuncio cambiado':'Anuncio publicado');
+}
+async function estadoAnuncio(id,est){
+  if(S.previaSocio) return previa('Aquí el socio marcaría su anuncio como «'+EST_V[est][0]+'».','Guardado');
+  try{ await q(sb.from('anuncios').update({estado:est,cambiado_en:new Date().toISOString()}).eq('id',id)); }catch(e){ return; }
+  const a=(S.anuncios||[]).find(x=>x.id===id); if(a) a.estado=est; verAnuncio(id); vVenta(); hecho(EST_V[est][0]);
+}
+async function borrarAnuncio(id,junta){
+  if(S.previaSocio) return previa('Aquí el socio borraría su anuncio.','Anuncio borrado');
+  const a=(S.anuncios||[]).find(x=>x.id===id);
+  if(!await confirmar(junta?'El anuncio y sus mensajes desaparecerán para todos. Avisa al socio del motivo.':'El anuncio y sus mensajes se borrarán. Si ya lo has vendido, puedes marcarlo como «Vendido» en vez de borrarlo.',{titulo:junta?'¿Retirar este anuncio?':'¿Borrar este anuncio?',ok:junta?'Retirar':'Borrar',peligro:true})) return;
+  try{ await q(sb.from('anuncios').delete().eq('id',id)); }catch(e){ return; }
+  if(a&&a.fotos){ const l=Array.from({length:a.fotos},(_,i)=>`venta/${id}/${i+1}.jpg`); sb.storage.from('adjuntos').remove(l).then(()=>{},()=>{}); }
+  dlg.close(); await vVenta(); hecho(junta?'Anuncio retirado':'Anuncio borrado');
+}
 async function vDocs(){
   const G=S.gestor&&!S.previaSocio, cab=S.previaSocio?bannerPrevia():'';
   $('#main').innerHTML=cab+'<div class="card"><p class="muted">Cargando…</p></div>';
@@ -2807,7 +2962,7 @@ function verComoSocio(id){
 function irPrevia(k){
   const id=S.previaSocio; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   S.vista=k; S.previaEnc = k==='minave' ? [...new Set((S.encargados||[]).filter(e=>e.socio_id===id).map(e=>e.nave_id))] : null;
-  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas,docs:vDocs,actividad:vActividad})[k](); window.scrollTo(0,0);
+  ({yo:()=>vYo(id),mapa:vMapa,esperasoc:vEsperaSoc,minave:vNaves,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,cuentas:vCuentas,docs:vDocs,actividad:vActividad,venta:vVenta})[k](); window.scrollTo(0,0);
 }
 const bannerPrevia = () => { const s=S.socio[S.previaSocio]; return `<div class="card" style="background:var(--sun-l);border-color:var(--sun)"><div class="flex"><span class="grow"><b>Vista previa.</b> Así ve la web ${s?esc(s.nombre):'el socio'} cuando entra con su email. Los botones no hacen nada.</span><button class="btn small" onclick="volverPanel()">Volver al panel</button></div></div>`; };
 function volverPanel(){ const deNaves=!!S.previaEnc&&!S.previaSocio; S.previaEnc=null; S.previaSocio=null; if(deNaves){ $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('naves'); return; } $('#rol').textContent='Panel de gestión'; $('#nav').innerHTML=TABS.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join(''); ir('socios'); }
