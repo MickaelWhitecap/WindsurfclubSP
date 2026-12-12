@@ -491,7 +491,7 @@ async function montar(modo,entrada){
   const bm=$('#bModo'); bm.classList.toggle('hidden', !(S.esGestor && S.misIdsReal.length)); bm.innerHTML = S.gestor ? '👤 <span class="largo">Ir a mi zona de </span>socio' : '⚙️ <span class="largo">Ir a la </span>gestión';
   $('#rol').textContent = S.gestor ? 'Panel de gestión' : 'Zona de socio';
   await cargar();
-  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['actividad','Registro de actividad'],['venta','Venta de material'],['docs','Documentación oficial']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
+  const tabs = S.gestor ? [['resumen','Resumen'],['socios','Socios'],['naves','Naves'],['campana','Cuotas y cobros'],['contab','Contabilidad'],['espera','Lista de espera'],['junta','Junta directiva'],['comunicados','Comunicación'],['actividad','Registro de actividad'],['venta','Venta de material'],['docs','Documentación oficial'],['extraccion','Extracción']] : tabsSocio(S.misNaves.length, navesTablon().ver.length);
   TABS = tabs;
   $('#nav').innerHTML = navHTML(tabs);
   $('#nav').onclick = e => { const k=e.target.dataset.k; if(k) ir(k); };
@@ -545,7 +545,7 @@ function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
-  S.vista=k; ({resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad,venta:vVenta})[k]();
+  S.vista=k; ({extraccion:vExtraccion,resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad,venta:vVenta})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
 const huecosDe = id => S.huecos.filter(h=>h.socio_id===id).map(h=>({...h,nave:S.nave[h.nave_id]?.nombre}));
@@ -2121,16 +2121,25 @@ async function vEsperaSoc(){
 }
 
 // ---------- Descargar todos los datos del club a Excel (la web es la fuente; la Excel es solo una copia) ----------
+// ---------- Extracción (solo junta): una Excel con todos los datos ----------
+function vExtraccion(){
+  const n=activos().length, hojas=[['👥','Socios',`${n} socios activos con todos sus datos: número, nombre, DNI, teléfono, email, fecha de nacimiento y edad, alta, huecos, cuota, talla, licencia, dirección, empadronamiento, registro en la web, huecos confirmados y notas.`],['📍','Huecos',`Los ${S.huecos.length} huecos de todas las naves: quién lo ocupa, cesión, confirmación del socio, material y fotos.`],['💶','Cuotas','Todas las cuotas de todos los años, con descuentos y estado.'],['🏦','Pagos','Todos los pagos anotados, con fecha, importe y forma de pago.'],['⏳','Lista de espera','Socios y aspirantes que esperan hueco.'],['🚪','Bajas','Antiguos socios dados de baja.']];
+  $('#main').innerHTML=`<div class="card"><h2 style="margin-bottom:6px">Extracción de datos</h2><p style="margin:0 0 14px">Descarga una Excel con todos los datos del club, tal como están ahora en la web. Solo la ve la junta.</p>
+    <button class="btn" style="width:100%;font-size:18px;padding:14px" onclick="descargarExcel()">⬇️ Descargar la Excel con todos los datos</button>
+    <p class="muted" style="font-size:14px;margin:10px 0 0">La Excel es una copia: si cambias algo en ella, la web no cambia. Los datos se cambian siempre en la web.</p></div>
+    <div class="card"><h2>Qué lleva la Excel</h2>${hojas.map(([i,t,d])=>`<div class="flex" style="align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)"><span style="font-size:24px">${i}</span><div class="grow"><b>Hoja «${t}»</b><br><span class="muted">${d}</span></div></div>`).join('')}</div>`;
+}
 async function descargarExcel(){
   try{
     if(!window.XLSX) await new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>ko(new Error('No se ha podido cargar la herramienta de Excel.')); document.head.appendChild(s); });
   }catch(e){ aviso(e.message,'No se ha podido descargar'); return; }
+  if(!S.usoG){ try{ const {data}=await sb.rpc('uso_web_resumen'); if(data){ S.usoG={}; data.forEach(f=>{ if(f.socio_id){ const k=Number(f.socio_id), o=S.usoG[k]; if(!o||String(f.ultimo_acceso||'')>String(o.ultimo_acceso||'')) S.usoG[k]=f; } }); } }catch(e){} }
   const anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO), ord=(a,b)=>(a.numero??999)-(b.numero??999)||String(a.nombre).localeCompare(b.nombre,'es');
   const nom=id=>S.socio[id]?.nombre||'', num=id=>S.socio[id]?.numero??'';
   const cuotaTxt=id=>{ const c=S.cuotas.find(x=>x.socio_id===id&&x.anio===anio&&x.tipo==='anual'); return c?[Number(c.importe)-Number(c.descuento||0),c.estado]:['','sin cuota']; };
-  const socios=activos().slice().sort(ord).map(s=>{ const [imp,est]=cuotaTxt(s.id); return {'Nº':s.numero,'Nombre':s.nombre,'DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Fecha de nacimiento':s.fecha_nacimiento||'','Edad':edad(s.fecha_nacimiento)||'','Fecha de alta':s.fecha_alta||'','Huecos':huecosTxt(s.id)||'patio',[`Cuota ${anio} (€)`]:imp,[`Estado cuota ${anio}`]:est,'Talla licra':s.talla_licra||'','Licencia federativa':s.licencia_federativa||'','Dirección':s.direccion||'','Empadronamiento':s.empadronamiento||'','Notas':s.notas||''}; });
+  const socios=activos().slice().sort(ord).map(s=>{ const [imp,est]=cuotaTxt(s.id); return {'Nº':s.numero,'Nombre':s.nombre,'DNI':s.dni||'','Teléfono':s.telefono||'','Email':s.email||'','Fecha de nacimiento':s.fecha_nacimiento||'','Edad':edad(s.fecha_nacimiento)||'','Fecha de alta':s.fecha_alta||'','Huecos':huecosTxt(s.id)||'patio',[`Cuota ${anio} (€)`]:imp,[`Estado cuota ${anio}`]:est,'Talla licra':s.talla_licra||'','Licencia federativa':s.licencia_federativa||'','Dirección':s.direccion||'','Empadronamiento':s.empadronamiento||'',...(S.usoG?{'Registrado en la web':S.usoG[s.id]?'sí':'no','Último acceso a la web':S.usoG[s.id]?.ultimo_acceso?String(S.usoG[s.id].ultimo_acceso).slice(0,10):''}:{}),'Huecos confirmados':(r=>r.oc?`${r.si} de ${r.oc}`:'')(recuentoConf(S.huecos.filter(h=>h.socio_id===s.id))),'Notas':s.notas||''}; });
   const oc=c=>{const m=/^\d+$/.test(c); return m?[0,Number(c),'']:[1,0,c];};
-  const huecos=S.naves.slice().sort((a,b)=>a.id-b.id).flatMap(n=>S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=oc(a.codigo),y=oc(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');}).map(h=>({'Nave':n.nombre,'Hueco':h.codigo,'Nº socio':h.socio_id?num(h.socio_id):'','Socio':h.socio_id?nom(h.socio_id):'libre','Cesión (no paga)':h.cesion?'sí':''})));
+  const huecos=S.naves.slice().sort((a,b)=>a.id-b.id).flatMap(n=>S.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>{const x=oc(a.codigo),y=oc(b.codigo); return x[0]-y[0]||x[1]-y[1]||x[2].localeCompare(y[2],'es');}).map(h=>({'Nave':n.nombre,'Hueco':h.codigo,'Nº socio':h.socio_id?num(h.socio_id):'','Socio':h.socio_id?nom(h.socio_id):'libre','Cesión (no paga)':h.cesion?'sí':'','Confirmado por el socio':!h.socio_id?'':h.confirmacion==='si'?'sí':h.confirmacion==='no'?'dice que no':'sin confirmar','Fecha de confirmación':h.confirmado_en?String(h.confirmado_en).slice(0,10):'','Nota del socio':h.confirmacion_nota||'','Material':h.material||'','Fotos del material':(h.fotos_material||[]).length||''})));
   const cuotas=S.cuotas.slice().sort((a,b)=>b.anio-a.anio||(num(a.socio_id)||999)-(num(b.socio_id)||999)).map(c=>({'Año':c.anio,'Nº socio':num(c.socio_id),'Socio':nom(c.socio_id),'Concepto':c.tipo,'Importe (€)':Number(c.importe),'Descuento (€)':Number(c.descuento||0),'A pagar (€)':Number(c.importe)-Number(c.descuento||0),'Estado':c.estado,'Motivo descuento':c.motivo_exencion||''}));
   const pagos=S.pagos.slice().sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))).map(p=>({'Fecha':p.fecha,'Nº socio':num(p.socio_id),'Socio':nom(p.socio_id),'Importe (€)':Number(p.importe),'Cómo':p.metodo||'','Notas':p.notas||''}));
   const espera=(S.espera||[]).map(e=>({'Lista':e.tipo==='interna'?'Socios (otro hueco)':'Aspirantes','Prioritario':e.prioritario?'sí':'','Fecha de petición':e.fecha_peticion||'','Nº socio':e.socio_id?num(e.socio_id):'','Nombre':e.nombre||'','Pide':e.nave_solicitada||'','Estado':e.estado||'','Notas':e.notas||''}));
