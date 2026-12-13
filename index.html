@@ -527,6 +527,7 @@ async function cargar(){
     S.espera = await q(sb.from('lista_espera').select('*').order('prioritario',{ascending:false}).order('fecha_peticion'));
     S.avisos = await q(sb.from('avisos').select('*').order('id'));
     S.historial = await q(sb.from('historial').select('*').order('id',{ascending:false}));
+    { const {data}=await sb.from('devoluciones').select('*').order('id'); S.devol=data||[]; }
   }
   if(!S.gestor){ const {data}=await sb.rpc('encargados_de_mis_naves'); S.misEncargados=data||[]; }
   await cargarVentaMsgs();
@@ -1169,9 +1170,45 @@ function vCuotas(){
     ${cs.map(c=>{const s=S.socio[c.socio_id]; return `<tr class="click" onclick="ficha(${c.socio_id})"><td><span class="num">${s?.numero??''}</span></td><td>${esc(s?.nombre)}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td></tr>`;}).join('')}</table></div></div>`;
   $('#selA').onchange=e=>{anioC=Number(e.target.value);vCuotas();};
 }
+// Devoluciones de dinero que el club tiene que hacer a socios (solo junta)
+function cardDevol(){
+  const ds=(S.devol||[]).filter(d=>!d.anulada), pen=ds.filter(d=>!d.devuelta_en), hechas=ds.filter(d=>d.devuelta_en).sort((a,b)=>String(b.devuelta_en).localeCompare(String(a.devuelta_en)));
+  const tot=pen.reduce((a,d)=>a+Number(d.importe),0);
+  const fila=(d,btn)=>{ const s=S.socio[d.socio_id]; return `<div class="flex" style="flex-wrap:wrap;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><span style="min-width:48px"><span class="num">${s?.numero??''}</span></span><span class="grow" style="min-width:180px"><a href="#" onclick="ficha(${d.socio_id});return false" style="color:var(--ink)"><b>${esc(s?.nombre||'')}</b></a><br><span class="muted">${esc(d.motivo)}${d.devuelta_en?` · devuelto el ${fecha(d.devuelta_en)}`:''}</span></span><b>${eur(d.importe)}</b>${btn}</div>`; };
+  return `<div class="card"><div class="flex" style="flex-wrap:wrap"><h2 class="grow" style="margin:0">💸 Devoluciones pendientes ${pen.length?`<span class="tag warn">${pen.length} · ${eur(tot)}</span>`:''}</h2><button class="btn sec small" onclick="nuevaDevol()">Añadir devolución</button></div>
+    ${pen.length?pen.map(d=>fila(d,`<button class="btn small" onclick="devolHecha(${d.id})">Ya devuelto</button><button class="btn sec small" onclick="anularDevol(${d.id})">Quitar</button>`)).join(''):'<p class="muted" style="margin:10px 0 0">El club no tiene que devolver dinero a nadie.</p>'}
+    ${hechas.length?`<details style="margin-top:10px"><summary>Ya devueltas (${hechas.length})</summary>${hechas.map(d=>fila(d,'')).join('')}</details>`:''}
+    <p class="muted" style="margin:10px 0 0">Al pulsar «Ya devuelto» se apunta solo como gasto en Contabilidad. Solo lo ve la junta.</p></div>`;
+}
+async function nuevaDevol(){
+  const r=await ventana({titulo:'Añadir devolución', ok:'Guardar', campos:[{label:'Nº de socio',tipo:'number',obligatorio:true,min:1},{label:'Euros que hay que devolver',tipo:'number',obligatorio:true,min:0.01},{label:'Motivo',obligatorio:true,ayuda:'Por ejemplo: pagó dos veces la cuota'}],
+    validar:([n])=> activos().some(s=>s.numero===n)?'':'No hay ningún socio activo con ese número.'});
+  if(!r) return; const s=activos().find(x=>x.numero===r[0]);
+  await q(sb.from('devoluciones').insert({socio_id:s.id,importe:r[1],motivo:r[2]}));
+  await log(s.id,'devolución pendiente',`${eur(r[1])} · ${r[2]}`);
+  await cargar(); refrescar(); hecho();
+}
+async function devolHecha(id){
+  const d=S.devol.find(x=>x.id===id), s=S.socio[d.socio_id], h=hoy();
+  const r=await ventana({titulo:`¿Has devuelto ${eur(d.importe)} al socio ${s?.numero}?`, texto:'Se apunta como gasto en Contabilidad, en la categoría «Devoluciones a socios».', ok:'Sí, ya devuelto',
+    campos:[{label:'Fecha de la devolución',tipo:'date',valor:h<CONT_DESDE?CONT_DESDE:h,obligatorio:true},{label:'Desde',opciones:[['banco','Banco'],['caja','Caja de caudales']],valor:'banco'}],
+    validar:([f])=> f<CONT_DESDE||f>h ? 'La fecha no es válida.' : ''});
+  if(!r) return;
+  const [m]=await q(sb.from('contab_movimientos').insert({tipo:'gasto',fecha:r[0],categoria:'Devoluciones a socios',concepto:`Devolución al socio nº ${s?.numero}: ${d.motivo}`,importe:Number(d.importe),proveedor:`Socio nº ${s?.numero}`,cuenta:r[1]}).select('id'));
+  await q(sb.from('devoluciones').update({devuelta_en:r[0],movimiento_id:m.id}).eq('id',id));
+  await log(d.socio_id,'devolución hecha',`${eur(d.importe)} · ${d.motivo}`);
+  await cargar(); refrescar(); hecho('Devolución apuntada');
+}
+async function anularDevol(id){
+  const d=S.devol.find(x=>x.id===id);
+  if(!await confirmar('La devolución sale de la lista y no se apunta nada en Contabilidad.',{titulo:'¿Quitar esta devolución?',ok:'Quitar'})) return;
+  await q(sb.from('devoluciones').update({anulada:true}).eq('id',id));
+  await log(d.socio_id,'devolución quitada',`${eur(d.importe)} · ${d.motivo}`);
+  await cargar(); refrescar(); hecho();
+}
 async function generar(a,camp){ if(!await confirmar(`Se creará la cuota anual de ${a} para cada socio activo que aún no la tenga.`,{titulo:`¿Generar las cuotas ${a}?`,ok:'Generar cuotas'})) return; const n=await q(sb.rpc('generar_cuotas',{p_anio:a})); aviso(`${n} cuotas creadas.`,'Cuotas generadas'); await cargar(); camp?vCampana():vCuotas(); }
-async function editarTarifa(a){ const t=S.tarifas.find(x=>x.anio===a); const r=await ventana({titulo:`Tarifa ${a}`,ok:'Guardar',campos:[{label:'Precio por hueco (€)',tipo:'number',valor:t.precio_hueco,obligatorio:true,min:0},{label:'Cuota sin hueco / patio (€)',tipo:'number',valor:t.cuota_patio,obligatorio:true,min:0},{label:'Cuota de entrada (€)',tipo:'number',valor:t.cuota_entrada,obligatorio:true,min:0}]}); if(!r) return; const [p,pa,e]=r; await q(sb.from('tarifas').update({precio_hueco:p,cuota_patio:pa,cuota_entrada:e}).eq('anio',a)); await cargar(); vCuotas(); hecho(); }
-async function nuevaTarifa(){ const a=await pedir('Nueva tarifa',{label:'Año',tipo:'number',valor:Math.max(...S.tarifas.map(t=>t.anio))+1,obligatorio:true,min:2020,max:2100},{texto:'Copia los importes de la última tarifa. Después puedes cambiarlos.',ok:'Crear',validar:([x])=>S.tarifas.some(t=>t.anio===x)?'Ya hay una tarifa para ese año.':''}); if(!a) return; const u=S.tarifas.at(-1); await q(sb.from('tarifas').insert({anio:a,precio_hueco:u.precio_hueco,cuota_patio:u.cuota_patio,cuota_entrada:u.cuota_entrada})); anioC=a; await cargar(); vCuotas(); hecho('Tarifa creada'); }
+async function editarTarifa(a){ const t=S.tarifas.find(x=>x.anio===a); const r=await ventana({titulo:`Tarifa ${a}`,ok:'Guardar',campos:[{label:'Precio por hueco (€)',tipo:'number',valor:t.precio_hueco,obligatorio:true,min:0},{label:'Cuota sin hueco / patio (€)',tipo:'number',valor:t.cuota_patio,obligatorio:true,min:0},{label:'Cuota de entrada (€)',tipo:'number',valor:t.cuota_entrada,obligatorio:true,min:0}]}); if(!r) return; const [p,pa,e]=r; await q(sb.from('tarifas').update({precio_hueco:p,cuota_patio:pa,cuota_entrada:e}).eq('anio',a)); await cargar(); refrescar(); hecho(); }
+async function nuevaTarifa(){ const a=await pedir('Nueva tarifa',{label:'Año',tipo:'number',valor:Math.max(...S.tarifas.map(t=>t.anio))+1,obligatorio:true,min:2020,max:2100},{texto:'Copia los importes de la última tarifa. Después puedes cambiarlos.',ok:'Crear',validar:([x])=>S.tarifas.some(t=>t.anio===x)?'Ya hay una tarifa para ese año.':''}); if(!a) return; const u=S.tarifas.at(-1); await q(sb.from('tarifas').insert({anio:a,precio_hueco:u.precio_hueco,cuota_patio:u.cuota_patio,cuota_entrada:u.cuota_entrada})); anioC=a; await cargar(); refrescar(); hecho('Tarifa creada'); }
 
 // ---------- Campaña de cuotas ----------
 const fLarga = d => d ? new Date(d+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}) : '';
@@ -1227,7 +1264,7 @@ function vCampana(){
     {f:sumaDias(a.fin,-7), k:'ultimo'},
     {f:sumaDias(a.fin,1), k:'fuera_plazo'},
   ];
-  $('#main').innerHTML = `
+  $('#main').innerHTML = cardDevol() + `
   <div class="card camp"><div class="flex"><div class="grow"><span class="muted">Campaña de cuotas</span><h2 style="margin:0;font-size:28px">${a.anio}</h2></div><span class="tag ${estado[2]}" style="font-size:15px">${estado[0]}</span></div>
     <p style="margin:8px 0 4px"><b>Del ${fLarga(a.inicio)} al ${fLarga(a.fin)}</b>${a.prorroga_hasta?` · prórroga hasta el ${fLarga(a.prorroga_hasta)}`:''} · ${estado[1]}</p>
     <div class="linea"><i style="width:${pos}%"></i><span class="hoy" style="left:${pos}%"></span></div>
@@ -2362,7 +2399,7 @@ function waRegAbrir(a,id){
 // Ingresos: los pagos de cuotas salen solos. Gastos y otros ingresos: los apunta la junta. Los socios ven el resumen y cada apunte (a quién se paga, notas y justificantes).
 const CONT_INI=2026, CONT_DESDE='2026-11-27'; // la contabilidad empieza el 27/11/2026
 const eurC = n => { n=Number(n)||0; try{ return n.toLocaleString('es-ES',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2,useGrouping:'always'})+' €'; }catch(e){ return eur(n); } };
-const CAT_GASTO=['Mantenimiento y reparaciones','Material y equipamiento','Seguros','Luz y agua','Limpieza','Actividades y eventos','Gestoría y trámites','Impuestos y tasas','Comisiones del banco','Web y oficina','Otros gastos'];
+const CAT_GASTO=['Mantenimiento y reparaciones','Material y equipamiento','Seguros','Luz y agua','Limpieza','Actividades y eventos','Gestoría y trámites','Impuestos y tasas','Comisiones del banco','Web y oficina','Devoluciones a socios','Otros gastos'];
 const CAT_INGRESO=['Subvenciones','Patrocinios','Donaciones','Venta de material','Otros ingresos'];
 const CUENTAS={banco:'🏦 Banco',caja:'💰 Caja de caudales'};
 const MESES=['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
