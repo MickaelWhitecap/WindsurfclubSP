@@ -1324,7 +1324,7 @@ function verAviso(anio,tipo){
     <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div>
     <h3>Por correo</h3>
     <p class="muted" style="margin-top:0">La web lo manda ella sola desde <b>windsurfclubsanctipetri@gmail.com</b>, un correo a cada socio con su importe. Queda apuntado en su ficha y el aviso se marca como enviado.</p>
-    <div class="flex"><button class="btn" id="bCorreo" onclick="enviarCorreos(${anio},'${tipo}')">📧 Enviar ahora por correo a ${d.emails.length} socios</button></div>
+    <div class="flex"><button class="btn sec" id="bPrueba" onclick="pruebaCorreo()">Enviarme una prueba</button><button class="btn" id="bCorreo" onclick="enviarCorreos(${anio},'${tipo}')">📧 Enviar ahora por correo a ${d.emails.length} socios</button></div>
     <p id="correoInfo" class="muted" style="font-size:14px"></p>
     <details style="margin-top:10px"><summary class="muted">Otra forma: mandarlo yo desde mi programa de correo</summary>
     <p class="muted" style="margin-top:8px">Pulsa «Abrir en mi correo»: se abre tu programa de correo con el asunto, el mensaje y los ${d.emails.length} emails ya puestos en <b>CCO</b> (nadie ve las direcciones de los demás). Tú solo tienes que pulsar <b>Enviar</b> allí.</p>
@@ -1337,6 +1337,15 @@ function verAviso(anio,tipo){
     <p class="muted" style="font-size:14px">Cada mensaje queda guardado en «Mis avisos» de la ficha del socio, para que lo pueda consultar cuando entre en la web. Los de WhatsApp se guardan al pulsar el botón.</p>`;
   if(!dlg.open) dlg.showModal();
   contarSMS(anio,tipo);
+}
+async function pruebaCorreo(){
+  const b=$('#bPrueba'), info=$('#correoInfo'); b.disabled=true; b.textContent='Enviando la prueba…';
+  const {data,error}=await sb.functions.invoke('enviar-correo',{body:{probar_envio:true,asunto:$('#avA').value.trim(),cuerpo:$('#avC').value}});
+  b.disabled=false; b.textContent='Enviarme una prueba';
+  if(error||data?.error){ info.innerHTML='<b>No se ha podido enviar la prueba.</b> Inténtalo dentro de un rato.'; return; }
+  if(data.modo!=='activo'){ info.innerHTML='<b>El envío desde el correo del club todavía no está activado.</b>'; return; }
+  if(!data.enviados){ info.innerHTML='<b>Gmail no ha aceptado el envío.</b> Puede que la contraseña de Gmail esté mal copiada.'; return; }
+  info.innerHTML=`✓ Prueba enviada a <b>${esc(data.a)}</b>. Mira esa bandeja de entrada: el asunto empieza por «[PRUEBA]».`;
 }
 async function enviarCorreos(anio,tipo){
   const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), b=$('#bCorreo'), info=$('#correoInfo');
