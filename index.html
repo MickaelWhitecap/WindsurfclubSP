@@ -948,11 +948,18 @@ async function ajustarCuota(cuotaId){
 }
 async function pagoManual(cuotaId){
   const c=S.cuotas.find(x=>x.id===cuotaId);
-  const met=await pedir(`Anotar pago de ${eur(c.importe-c.descuento)}`,{label:'Cómo ha pagado',valor:'transferencia',opciones:[['transferencia','Transferencia'],['efectivo','Efectivo'],['bizum','Bizum'],['tarjeta','Tarjeta']]},{ok:'Anotar pago'}); if(!met) return;
-  await q(sb.from('pagos').insert({cuota_id:c.id,socio_id:c.socio_id,fecha:hoy(),importe:c.importe-c.descuento,metodo:met.trim().toLowerCase()}));
-  await q(sb.from('cuotas').update({estado:'pagada'}).eq('id',c.id));
-  await log(c.socio_id,'pago anotado',`${c.tipo} ${c.anio}: ${eur(c.importe-c.descuento)} por ${met}`);
-  await cargar(); ficha(c.socio_id); refrescar(); hecho('Pago anotado');
+  // Se anota solo lo que ha llegado de verdad: si es menos que la cuota, la cuota sigue pendiente por lo que falta
+  const debe=Math.round((Number(c.importe)-Number(c.descuento||0))*100)/100, ya=Math.round(S.pagos.filter(p=>p.cuota_id===c.id).reduce((x,p)=>x+Number(p.importe),0)*100)/100, falta=Math.max(0,Math.round((debe-ya)*100)/100);
+  const r=await ventana({titulo:`Anotar pago · cuota ${c.anio}`,ok:'Anotar pago',
+    html:`<p class="muted" style="margin-top:0"><span class="num">${S.socio[c.socio_id]?.numero??''}</span> ${esc(S.socio[c.socio_id]?.nombre||'')}<br>Cuota: <b>${eur(debe)}</b>${ya?` · ya pagado: <b>${eur(ya)}</b>`:''} · falta: <b>${eur(falta)}</b></p><p style="margin:0 0 6px"><b>Pon solo lo que te ha llegado de verdad.</b> Si es menos de lo que falta, la cuota seguirá pendiente por el resto.</p>`,
+    campos:[{label:'Importe recibido (€)',tipo:'number',valor:falta,obligatorio:true,min:0.01,max:falta||undefined},{label:'Cómo ha pagado',valor:'transferencia',opciones:[['transferencia','Transferencia'],['efectivo','Efectivo'],['bizum','Bizum'],['tarjeta','Tarjeta']]}]});
+  if(!r) return;
+  const imp=Math.round(r[0]*100)/100, met=r[1];
+  await q(sb.from('pagos').insert({cuota_id:c.id,socio_id:c.socio_id,fecha:hoy(),importe:imp,metodo:met.trim().toLowerCase()}));
+  const queda=Math.round((falta-imp)*100)/100;
+  if(queda<=0.001){ await q(sb.from('cuotas').update({estado:'pagada'}).eq('id',c.id)); }
+  await log(c.socio_id,'pago anotado',`${c.tipo} ${c.anio}: ${eur(imp)} por ${met}`+(queda>0.001?` (falta ${eur(queda)})`:''));
+  await cargar(); ficha(c.socio_id); refrescar(); hecho('Pago anotado', queda>0.001?`La cuota sigue pendiente: falta ${eur(queda)}.`:'');
 }
 function refrescar(){ if(S.vista) ir(S.vista); }
 
@@ -1292,7 +1299,7 @@ function vCampana(){
           <div class="flex"><button class="btn small" onclick="verAviso(${a.anio},'${p.k}')">Ver y enviar</button></div></div></div>`; }
       return `<div class="paso ${p.hecho?'hecho':''} ${!p.hecho&&h>=p.f?'toca':''}"><div class="pf"><b>${new Date(p.f+'T00:00:00').getDate()}</b>${new Date(p.f+'T00:00:00').toLocaleDateString('es-ES',{month:'short'})}</div><div class="grow"><h3 style="margin:0 0 2px">${p.t}</h3><p class="muted" style="margin:0 0 8px">${p.d}</p><div class="flex">${p.acc}</div></div></div>`; }).join('')}
   </div></div>
-  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>${x.nota?`<div class="pc-nota" style="margin:0 10px 10px"><b>💬 Comentario del socio</b>${esc(x.nota)}<div style="margin-top:8px"><button class="btn sec small" onclick="responderPago(${x.id})">↩️ Responder</button></div>${respPago(x.id)}</div>`:`<div style="margin:-4px 10px 10px"><button class="btn sec small" onclick="responderPago(${x.id})">✉️ Escribir al socio sobre este pago</button>${respPago(x.id)}</div>`}`;}).join('')}</div></div>`:'';})()}
+  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span>${(()=>{const ya=S.pagos.filter(p=>p.cuota_id===c.id).reduce((t,p)=>t+Number(p.importe),0); return ya?`<span class="tag" title="Ya pagado">pagado ${eur(ya)}</span>`:'';})()}<button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>${x.nota?`<div class="pc-nota" style="margin:0 10px 10px"><b>💬 Comentario del socio</b>${esc(x.nota)}<div style="margin-top:8px"><button class="btn sec small" onclick="responderPago(${x.id})">↩️ Responder</button></div>${respPago(x.id)}</div>`:`<div style="margin:-4px 10px 10px"><button class="btn sec small" onclick="responderPago(${x.id})">✉️ Escribir al socio sobre este pago</button>${respPago(x.id)}</div>`}`;}).join('')}</div></div>`:'';})()}
   ${pend.length?`<div class="card"><h2>Pendientes de pago (${pend.length})</h2><div class="lista">${pend.sort((x,y)=>(S.socio[x.socio_id]?.numero||0)-(S.socio[y.socio_id]?.numero||0)).map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
 }
 function verAviso(anio,tipo){
