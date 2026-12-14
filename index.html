@@ -540,7 +540,7 @@ async function cargar(){
 }
 function usar(v){ try{ sb.rpc('registrar_uso',{p_vista:v}).then(()=>{},()=>{}); }catch(e){} }
 // Pestañas del socio: primero en las que puede hacer algo, luego las de solo consulta
-const tabsSocio = (nN,nT) => [['yo','Mi ficha'],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['actividad','Registro de actividad'],['venta',etiquetaVenta()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
+const tabsSocio = (nN,nT) => [['yo',etiquetaYo()],['comunicados',etiquetaCom()],['votaciones',etiquetaVot()],['actividad','Registro de actividad'],['venta',etiquetaVenta()],['sugerencias','Sugerencias'],...(nT?[['tablon',nT>1?'Tablón de mis naves':'Tablón de mi nave']]:[]),...(nN?[['minave',nN>1?'Mis naves':'Mi nave']]:[]),['|','Solo consulta'],['mapa','Naves'],['esperasoc','Lista de espera'],['junta','Junta directiva'],['cuentas','Cuentas del club'],['docs','Documentación oficial']];
 const navHTML = tabs => { let ver=false; return tabs.map(([k,t])=>{ if(k==='|'){ ver=true; return `<span class="navsep" title="Estas pestañas son solo para mirar"><span class="ojo">👁</span><span>${t.replace(' ',' <br>')}</span></span>`; } return `<button data-k="${k}"${ver?' class="ver"':''}>${t}</button>`; }).join(''); };
 function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
@@ -1889,10 +1889,14 @@ const comPara = (d,v,sid) => { if(!d||d==='todos') return true; const ns=[...nav
 const comVisible = (c,ids) => !S.esGestor || ids.some(sid=>comPara(c.destino,c.destino_valor,sid));
 const destinatariosCom = (d,v) => activos().filter(s=>comPara(d,v,s.id));
 const comSinLeer = (ids=idsCom()) => ids.length ? (S.boletin||[]).filter(c=>!c.retirado&&comVisible(c,ids)&&!leidoCom(c,ids)) : [];
+// Avisos de la junta sin leer (Mis avisos): contador rojo en «Mi ficha» y aviso arriba de la ficha
+const avisosSinLeer = (ids=idsCom()) => (S.mensajes||[]).filter(m=>ids.includes(m.socio_id)&&!m.leido_en);
+const etiquetaYo = () => { const n=avisosSinLeer().length; return `Mi ficha${n?` <span class="cuenta">${n}</span>`:''}`; };
+function ponerEtiquetaYo(){ const b=document.querySelector('#nav button[data-k="yo"]'); if(b) b.innerHTML=etiquetaYo(); }
 const etiquetaCom = () => { const n=comSinLeer().length; return `Comunicados${n?` <span class="cuenta">${n}</span>`:''}`; };
 function ponerNumeroIcono(){
   if(S.previaSocio||!('setAppBadge' in navigator)) return;
-  const n=comSinLeer(S.misIdsReal||[]).length+ventaSinLeer().length;
+  const n=comSinLeer(S.misIdsReal||[]).length+ventaSinLeer().length+avisosSinLeer(S.misIdsReal||[]).length;
   (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
 }
 function avisoNac(yo,previa,menor){
@@ -3100,8 +3104,10 @@ function vYo(prev){
     avisoCamp=`<div class="card aviso-camp" id="campCard"><h2 style="margin-bottom:6px">${tit}</h2><p style="margin:0 0 8px">${linea}</p>${pasos}${(!c||c.estado==='pendiente')&&camp.consecuencia?`<p class="muted" style="margin:14px 0 0;font-size:14px">Si no se paga antes del ${fLarga(camp.fin)}: ${esc(camp.consecuencia)}</p>`:''}</div>`;
   }
   const ms=S.mensajes.filter(m=>m.socio_id===yo.id);
-  const misAvisos=`<div class="card"><h2>${esMenor?'Sus avisos':'Mis avisos'} ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span>${m.firma?`<br><span class="muted" style="font-size:13px">De: ${esc(m.firma)}</span>`:''}</span></summary><div class="txt">${esc(m.cuerpo)}</div>${(m.fotos||[]).length?`<div class="gal galh">${m.fotos.map(n=>`<span class="adjmin"><img data-adj="msg/${m.id}/${n}.jpg" alt="Foto ${n}" onclick="verFoto(this)"></span>`).join('')}</div>`:''}${String(m.tipo||'').startsWith('msg-hueco-')?`<button class="btn sec small" style="margin-top:8px" onclick="irA('misHuecos')">📍 Ir a Mis huecos</button>`:''}</details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
-  if(!prev && ms.some(m=>!m.leido_en)) sb.rpc('marcar_mensajes_leidos_de',{p_socio:yo.id}).then(r=>{ if(r.error) sb.rpc('marcar_mensajes_leidos'); });
+  const misAvisos=`<div class="card" id="misAvisos"><h2>${esMenor?'Sus avisos':'Mis avisos'} ${ms.filter(m=>!m.leido_en).length?`<span class="tag warn">${(n=>n===1?'1 nuevo':n+' nuevos')(ms.filter(m=>!m.leido_en).length)}</span>`:''}</h2>${ms.length?`<div class="avisos">${ms.map((m,i)=>`<details ${i===0?'open':''} class="${m.leido_en?'':'nuevo'}"><summary><span class="grow"><b>${esc(m.asunto)}</b><br><span class="muted" style="font-size:13px">${new Date(m.fecha).toLocaleDateString('es-ES')} · ${{whatsapp:'por WhatsApp',email:'por correo',web:'en la web'}[m.canal]}${m.por_sms?(m.canal==='web'?' y por SMS':' y SMS'):''}</span>${m.firma?`<br><span class="muted" style="font-size:13px">De: ${esc(m.firma)}</span>`:''}</span></summary><div class="txt">${esc(m.cuerpo)}</div>${(m.fotos||[]).length?`<div class="gal galh">${m.fotos.map(n=>`<span class="adjmin"><img data-adj="msg/${m.id}/${n}.jpg" alt="Foto ${n}" onclick="verFoto(this)"></span>`).join('')}</div>`:''}${String(m.tipo||'').startsWith('msg-hueco-')?`<button class="btn sec small" style="margin-top:8px" onclick="irA('misHuecos')">📍 Ir a Mis huecos</button>`:''}</details>`).join('')}</div>`:'<p class="muted">Aquí verás los avisos que te mande el club.</p>'}</div>`;
+  const nuevosM=ms.filter(m=>!m.leido_en);
+  const avisoMsgs=nuevosM.length?`<div class="card aviso-camp" style="border-color:var(--coral,#ff6b5b)"><div class="flex"><span class="grow">🔔 <b>${nuevosM.length===1?(esMenor?'Tiene 1 aviso nuevo':'Tienes 1 aviso nuevo'):(esMenor?'Tiene ':'Tienes ')+nuevosM.length+' avisos nuevos'}</b> de la junta${nuevosM.length===1?`: «${esc(nuevosM[0].asunto)}»`:''}.</span><button class="btn small" onclick="document.getElementById('misAvisos')?.scrollIntoView({behavior:'smooth',block:'start'})">Leer</button></div></div>`:'';
+  if(!prev && nuevosM.length) sb.rpc('marcar_mensajes_leidos_de',{p_socio:yo.id}).then(r=>{ const fin=()=>{ const t=new Date().toISOString(); nuevosM.forEach(m=>m.leido_en=t); ponerEtiquetaYo(); ponerNumeroIcono(); }; if(r.error) sb.rpc('marcar_mensajes_leidos').then(x=>{ if(!x.error) fin(); }); else fin(); });
   const enCargo=new Set([base.id,...menores.map(m=>m.id)]);
   const otros=prev?activos().filter(o=>!enCargo.has(o.id)&&o.email&&yo.email&&o.email.toLowerCase()===yo.email.toLowerCase()):mios.filter(o=>!enCargo.has(o.id));
   const selector=menores.length?`<div class="card"><h2 style="margin-bottom:8px">Fichas que llevas</h2><div class="chips" style="margin:0">${[base,...menores].map(x=>`<button class="${x.id===yo.id?'on':''}" onclick="verFicha(${x.id===base.id?'null':x.id})">${x.id===base.id?'Mi ficha':`${esc(x.nombre)} · nº ${x.numero}`}</button>`).join('')}</div></div>`:'';
@@ -3115,6 +3121,7 @@ function vYo(prev){
     ${cs.map(c=>`<tr><td>${c.anio}</td><td>${c.tipo}</td><td>${eur(c.importe-c.descuento)}</td><td>${estadoTag(c)}</td><td>${c.estado==='pendiente'&&!prev?`<div class="flex"><button class="btn small" onclick="pagarTPV(${c.id},'tarjeta')">Tarjeta</button><button class="btn bizum small" onclick="pagarTPV(${c.id},'bizum')">Bizum</button></div>`:''}</td></tr>`).join('')}</table></div>
     ${ms.some(m=>!m.leido_en)?'':misAvisos}
     ${otros.length?`<p class="muted">Con este email también están: ${otros.map(o=>esc(o.nombre)).join(', ')}.</p>`:''}`;
+  if(avisoMsgs){ const pv=prev?$('#main').firstElementChild:null; if(pv) pv.insertAdjacentHTML('afterend',avisoMsgs); else $('#main').insertAdjacentHTML('afterbegin',avisoMsgs); }
   pintarAdj();
 }
 </script>
