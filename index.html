@@ -165,7 +165,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .wa-lista{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .wa-fila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.wa-fila:last-child{border-bottom:0}
 .btn.wa{background:#25d366;box-shadow:0 2px 0 #128c7e;text-decoration:none;white-space:nowrap}.btn.wa.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}
-#bMail{text-decoration:none}#bMail.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none;white-space:normal}
+#bMail{text-decoration:none}#bCorreo.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}#bMail.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none;white-space:normal}
 .avisos details{border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .regd summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.regd summary::-webkit-details-marker{display:none}.regd summary:after{content:"▼";display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;font-size:15px;flex:none}.regd[open] summary:after{content:"▲"}.regd h3{margin:18px 0 6px}
 .avisos details.nuevo{border-color:var(--sun)}.avisos details.nuevo summary{background:var(--sun-l)}
@@ -1323,16 +1323,42 @@ function verAviso(anio,tipo){
     <p id="smsInfo" class="muted" style="font-size:14px"></p>
     <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div>
     <h3>Por correo</h3>
-    <p class="muted" style="margin-top:0">Pulsa «Abrir en mi correo»: se abre tu programa de correo con el asunto, el mensaje y los ${d.emails.length} emails ya puestos en <b>CCO</b> (nadie ve las direcciones de los demás). Tú solo tienes que pulsar <b>Enviar</b> allí.</p>
+    <p class="muted" style="margin-top:0">La web lo manda ella sola desde <b>windsurfclubsanctipetri@gmail.com</b>, un correo a cada socio con su importe. Queda apuntado en su ficha y el aviso se marca como enviado.</p>
+    <div class="flex"><button class="btn" id="bCorreo" onclick="enviarCorreos(${anio},'${tipo}')">📧 Enviar ahora por correo a ${d.emails.length} socios</button></div>
+    <p id="correoInfo" class="muted" style="font-size:14px"></p>
+    <details style="margin-top:10px"><summary class="muted">Otra forma: mandarlo yo desde mi programa de correo</summary>
+    <p class="muted" style="margin-top:8px">Pulsa «Abrir en mi correo»: se abre tu programa de correo con el asunto, el mensaje y los ${d.emails.length} emails ya puestos en <b>CCO</b> (nadie ve las direcciones de los demás). Tú solo tienes que pulsar <b>Enviar</b> allí.</p>
     <div class="flex"><a class="btn" id="bMail" href="#" onclick="abrirCorreo(${anio},'${tipo}');return false">✉️ Abrir en mi correo</a></div>
     <p class="muted" style="font-size:14px;margin:12px 0 4px">Si no se abre, cópialo a mano:</p>
     <div class="flex"><button class="btn sec" onclick="copiar('#avA')">Copiar asunto</button><button class="btn sec" onclick="copiar('#avC')">Copiar mensaje</button><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button>
       </div>
     <p class="muted" style="font-size:14px;margin-bottom:4px"><b>Ojo:</b> la web no manda el correo. Pulsa este botón solo <b>después</b> de haberlo enviado tú desde tu correo.</p>
-    <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div>
+    <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div></details>
     <p class="muted" style="font-size:14px">Cada mensaje queda guardado en «Mis avisos» de la ficha del socio, para que lo pueda consultar cuando entre en la web. Los de WhatsApp se guardan al pulsar el botón.</p>`;
   if(!dlg.open) dlg.showModal();
   contarSMS(anio,tipo);
+}
+async function enviarCorreos(anio,tipo){
+  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), b=$('#bCorreo'), info=$('#correoInfo');
+  const vistos=new Set(), lista=d.socios.filter(s=>{ const e=(s.email||'').trim().toLowerCase(); if(!e.includes('@')||vistos.has(e)) return false; vistos.add(e); return true; });
+  if(!lista.length){ aviso('No hay ningún socio con email al que mandarlo.','Sin destinatarios'); return; }
+  const p=await sb.functions.invoke('enviar-correo',{body:{prueba:true}});
+  if(p.error||p.data?.error){ aviso('No he podido conectar con el envío de correos. Inténtalo dentro de un rato.','No se ha enviado'); return; }
+  if(p.data?.modo!=='activo'){ aviso('El envío desde el correo del club todavía no está activado. No se ha enviado nada.','Falta activarlo'); return; }
+  if(!await confirmar(`Se enviará un correo a ${lista.length} socios desde windsurfclubsanctipetri@gmail.com, cada uno con su importe.`,{titulo:'¿Enviar los correos ahora?',ok:'Sí, enviar'})) return;
+  const asunto=$('#avA').value.trim(), texto=$('#avC').value, ok=[], mal=[];
+  b.disabled=true;
+  for(let i=0;i<lista.length;i+=15){
+    b.textContent=`Enviando… ${i} de ${lista.length}`;
+    const lote=lista.slice(i,i+15).map(s=>({socio_id:s.id,cuerpo:texto+extraWA(a,s)}));
+    const {data,error}=await sb.functions.invoke('enviar-correo',{body:{asunto,envios:lote}});
+    if(error||data?.error){ mal.push(...lote.map(x=>x.socio_id)); continue; }
+    ok.push(...(data.ok||[])); mal.push(...(data.fallidos||[]).map(f=>f.socio_id));
+  }
+  if(ok.length){ await guardarMensajes(anio,tipo,ok,'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:ok.length})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${ok.length} correos desde la web`); }
+  b.textContent=`✓ Enviados ${ok.length} correos`; b.classList.add('hecho');
+  info.innerHTML=mal.length?`<b>No se pudo enviar a ${mal.length}:</b> ${mal.map(id=>`<span class="num">${S.socio[id]?.numero??''}</span> ${esc(S.socio[id]?.nombre||'')}`).join(', ')}. Avísales por WhatsApp.`:'Todos enviados.';
+  await cargar(); hecho(`Enviados ${ok.length} correos`);
 }
 function abrirCorreo(anio,tipo){
   const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo);
