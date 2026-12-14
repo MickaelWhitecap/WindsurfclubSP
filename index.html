@@ -165,6 +165,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .wa-lista{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .wa-fila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.wa-fila:last-child{border-bottom:0}
 .btn.wa{background:#25d366;box-shadow:0 2px 0 #128c7e;text-decoration:none;white-space:nowrap}.btn.wa.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}
+#bMail{text-decoration:none}#bMail.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none;white-space:normal}
 .avisos details{border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .regd summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.regd summary::-webkit-details-marker{display:none}.regd summary:after{content:"▼";display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;font-size:15px;flex:none}.regd[open] summary:after{content:"▲"}.regd h3{margin:18px 0 6px}
 .avisos details.nuevo{border-color:var(--sun)}.avisos details.nuevo summary{background:var(--sun-l)}
@@ -1322,13 +1323,24 @@ function verAviso(anio,tipo){
     <p id="smsInfo" class="muted" style="font-size:14px"></p>
     <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div>
     <h3>Por correo</h3>
-    <div class="flex" style="margin-top:12px"><button class="btn sec" onclick="copiar('#avA')">Copiar asunto</button><button class="btn sec" onclick="copiar('#avC')">Copiar mensaje</button><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button>
+    <p class="muted" style="margin-top:0">Pulsa «Abrir en mi correo»: se abre tu programa de correo con el asunto, el mensaje y los ${d.emails.length} emails ya puestos en <b>CCO</b> (nadie ve las direcciones de los demás). Tú solo tienes que pulsar <b>Enviar</b> allí.</p>
+    <div class="flex"><a class="btn" id="bMail" href="#" onclick="abrirCorreo(${anio},'${tipo}');return false">✉️ Abrir en mi correo</a></div>
+    <p class="muted" style="font-size:14px;margin:12px 0 4px">Si no se abre, cópialo a mano:</p>
+    <div class="flex"><button class="btn sec" onclick="copiar('#avA')">Copiar asunto</button><button class="btn sec" onclick="copiar('#avC')">Copiar mensaje</button><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button>
       </div>
     <p class="muted" style="font-size:14px;margin-bottom:4px"><b>Ojo:</b> la web no manda el correo. Pulsa este botón solo <b>después</b> de haberlo enviado tú desde tu correo.</p>
     <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div>
     <p class="muted" style="font-size:14px">Cada mensaje queda guardado en «Mis avisos» de la ficha del socio, para que lo pueda consultar cuando entre en la web. Los de WhatsApp se guardan al pulsar el botón.</p>`;
   if(!dlg.open) dlg.showModal();
   contarSMS(anio,tipo);
+}
+function abrirCorreo(anio,tipo){
+  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo);
+  if(!d.emails.length){ aviso('No hay ningún socio con email al que mandarlo.','Sin destinatarios'); return; }
+  const club='windsurfclubsanctipetri@gmail.com';
+  const url=`mailto:${club}?bcc=${encodeURIComponent(d.emails.join(','))}&subject=${encodeURIComponent($('#avA').value.trim())}&body=${encodeURIComponent($('#avC').value.replace(/\r?\n/g,'\r\n'))}`;
+  location.href=url;
+  const b=$('#bMail'); b.classList.add('hecho'); b.textContent='✓ Abierto en tu correo. Pulsa «Enviar» allí y después el botón amarillo de abajo';
 }
 function contarSMS(anio,tipo){
   const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), con=d.socios.filter(s=>movil(s.telefono));
