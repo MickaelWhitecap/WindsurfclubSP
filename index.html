@@ -629,21 +629,27 @@ async function responderAviso(id){
   refrescar(); hecho('Respuesta enviada', 'El socio la verá en su ficha.');
 }
 // La junta escribe a un socio desde su ficha (sale en «Mis avisos» y en el móvil), con hasta 2 fotos
-async function escribirSocio(id){
+async function escribirSocio(id,o={}){
   const so=S.socio[id]; if(!so) return;
-  const r=await pedirConFotos(`Escribir a ${so.nombre}`,[{label:'Asunto',ayuda:'Por ejemplo: Tu hueco en la nave',valor:''},{label:'Mensaje',tipo:'area',obligatorio:true}],
-    {html:`<p class="muted" style="margin-top:0"><span class="num">${so.numero}</span> ${esc(so.nombre)}. Le saldrá en «Mis avisos» de su ficha y, si tiene los avisos activados, en el móvil. Firmado: «La junta directiva».</p>`,ok:'Enviar'},'Fotos (opcional, hasta 2)');
+  const r=await pedirConFotos(`Escribir a ${so.nombre}`,[{label:'Asunto',ayuda:'Por ejemplo: Tu hueco en la nave',valor:o.asunto||''},{label:'Mensaje',tipo:'area',obligatorio:true}],
+    {html:`${o.cita?`<div class="pc-nota" style="margin:0 0 10px"><b>💬 Comentario del socio</b>${esc(o.cita)}</div>`:''}<p class="muted" style="margin-top:0"><span class="num">${so.numero}</span> ${esc(so.nombre)}. Le saldrá en «Mis avisos» de su ficha y, si tiene los avisos activados, en el móvil. Firmado: «La junta directiva».</p>`,ok:'Enviar'},'Fotos (opcional, hasta 2)');
   if(!r) return;
   const asunto=r.valores[0]||'Mensaje de la junta';
-  const {data,error}=await sb.from('mensajes').insert({socio_id:id,tipo:'msg-'+Date.now(),canal:'web',asunto,cuerpo:r.texto,firma:'La junta directiva'}).select().single();
+  const {data,error}=await sb.from('mensajes').insert({socio_id:id,tipo:(o.pc?`msg-pago${o.pc}-`:'msg-')+Date.now(),canal:'web',asunto,cuerpo:r.texto,firma:'La junta directiva'}).select().single();
   if(error){ aviso(errorES(error.message),'No se ha enviado'); return; }
   const fotos=[];
   for(const f of r.files.slice(0,2)){ const n=fotos.length+1; try{ const blob=await reducirFoto(f); const {error:e}=await sb.storage.from('adjuntos').upload(`msg/${data.id}/${n}.jpg`,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'}); if(!e) fotos.push(n); }catch(e){} }
   if(fotos.length){ await sb.from('mensajes').update({fotos}).eq('id',data.id); data.fotos=fotos; }
   S.mensajes.unshift(data);
   let mov=0; try{ const {data:d}=await sb.functions.invoke('avisar-pago',{body:{socios:[id],tipo:'msg'}}); mov=d?.ok||0; }catch(e){}
-  ficha(id); hecho('Mensaje enviado', mov?'También le ha llegado al móvil.':'Lo verá en «Mis avisos» al entrar en la web.');
+  if(o.despues) o.despues(); else ficha(id); hecho('Mensaje enviado', mov?'También le ha llegado al móvil.':'Lo verá en «Mis avisos» al entrar en la web.');
   if(fotos.length<Math.min(2,r.files.length)) aviso('El mensaje se ha enviado, pero alguna foto no se ha podido subir.');
+}
+// Respuestas de la junta al comentario de un aviso de pago (mensajes con tipo msg-pago<id>-…)
+const respPago = (pcId, yo) => S.mensajes.filter(m=>String(m.tipo||'').startsWith(`msg-pago${pcId}-`)).reverse().map(m=>`<div class="pc-nota" style="margin:6px 0 0;border-left-color:var(--sea);background:var(--card)"><b>↩️ ${yo?'Respuesta de la junta':'Respondido'} · ${new Date(m.fecha).toLocaleDateString('es-ES')}</b>${esc(m.cuerpo)}${(m.fotos||[]).length?` <a href="#" class="fotosl" onclick="verFotosMsg(${m.id});return false">📷 ${m.fotos.length===1?'1 foto':'2 fotos'}</a>`:''}</div>`).join('');
+function responderPago(pcId){
+  const pc=S.comunicados.find(x=>x.id===pcId); if(!pc) return;
+  escribirSocio(pc.socio_id,{asunto:'Sobre tu pago de la cuota',cita:pc.nota,pc:pcId,despues:vCampana});
 }
 function verFotosMsg(mid){
   const m=S.mensajes.find(x=>x.id===mid); if(!m) return;
@@ -1286,7 +1292,7 @@ function vCampana(){
           <div class="flex"><button class="btn small" onclick="verAviso(${a.anio},'${p.k}')">Ver y enviar</button></div></div></div>`; }
       return `<div class="paso ${p.hecho?'hecho':''} ${!p.hecho&&h>=p.f?'toca':''}"><div class="pf"><b>${new Date(p.f+'T00:00:00').getDate()}</b>${new Date(p.f+'T00:00:00').toLocaleDateString('es-ES',{month:'short'})}</div><div class="grow"><h3 style="margin:0 0 2px">${p.t}</h3><p class="muted" style="margin:0 0 8px">${p.d}</p><div class="flex">${p.acc}</div></div></div>`; }).join('')}
   </div></div>
-  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>${x.nota?`<div class="pc-nota" style="margin:0 10px 10px"><b>💬 Comentario del socio</b>${esc(x.nota)}</div>`:''}`;}).join('')}</div></div>`:'';})()}
+  ${(()=>{const l=S.comunicados.filter(x=>!x.revisado&&cs.some(c=>c.id===x.cuota_id&&c.estado==='pendiente')); return l.length?`<div class="card" style="border-color:var(--sun)"><h2>Pagos avisados por los socios (${l.length})</h2><p class="muted" style="margin-top:-6px"><b>No hace falta confirmarlos uno a uno:</b> al puntear el extracto del banco (arriba) se confirman solos. Usa «Confirmar pago» solo si te pagó en efectivo.</p><div class="lista">${l.map(x=>{const s=S.socio[x.socio_id]||{}, c=S.cuotas.find(k=>k.id===x.cuota_id); return `<div class="flex" style="padding:8px 10px">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="muted">${new Date(x.fecha).toLocaleDateString('es-ES')}</span><span class="tag warn">${eur(c.importe-c.descuento)}</span><button class="btn small" onclick="confirmarComunicado(${x.id})">Confirmar pago</button></div>${x.nota?`<div class="pc-nota" style="margin:0 10px 10px"><b>💬 Comentario del socio</b>${esc(x.nota)}<div style="margin-top:8px"><button class="btn sec small" onclick="responderPago(${x.id})">↩️ Responder</button></div>${respPago(x.id)}</div>`:`<div style="margin:-4px 10px 10px"><button class="btn sec small" onclick="responderPago(${x.id})">✉️ Escribir al socio sobre este pago</button>${respPago(x.id)}</div>`}`;}).join('')}</div></div>`:'';})()}
   ${pend.length?`<div class="card"><h2>Pendientes de pago (${pend.length})</h2><div class="lista">${pend.sort((x,y)=>(S.socio[x.socio_id]?.numero||0)-(S.socio[y.socio_id]?.numero||0)).map(c=>{const s=S.socio[c.socio_id]||{}; return `<a href="#" onclick="ficha(${c.socio_id});return false">${avatar(s)}<span class="num">${s.numero}</span><b class="grow">${esc(s.nombre)}</b><span class="tag warn">${eur(c.importe-c.descuento)}</span></a>`;}).join('')}</div></div>`:''}`;
 }
 function verAviso(anio,tipo){
@@ -3076,7 +3082,7 @@ function vYo(prev){
               <li>Transfiere a la cuenta del club:${camp.iban?`<div class="copia"><code>${esc(camp.iban)}</code><button class="btn sec small" onclick="copiarTxt('${esc(camp.iban)}',this)">Copiar</button></div>`:''}</li>
               <li>En el concepto escribe:<div class="copia"><code>${esc(concepto)}</code><button class="btn sec small" onclick="copiarTxt('${esc(concepto)}',this)">Copiar</button></div></li>
               <li>Si pagas también por otros socios, pon sus números. Si quieres, explica algo del pago. Después pulsa «Ya he pagado». Cuando la junta compruebe el ingreso, tu cuota pasará a «pagada».</li></ol>
-            ${pc ? `<p class="tag ok" style="font-size:15px;padding:8px 14px">Avisaste del pago el ${new Date(pc.fecha).toLocaleDateString('es-ES')}. La junta lo está comprobando.</p>${pc.nota?`<div class="pc-nota"><b>Tu comentario para la junta</b>${esc(pc.nota)}</div>`:''}`
+            ${pc ? `<p class="tag ok" style="font-size:15px;padding:8px 14px">Avisaste del pago el ${new Date(pc.fecha).toLocaleDateString('es-ES')}. La junta lo está comprobando.</p>${pc.nota?`<div class="pc-nota"><b>Tu comentario para la junta</b>${esc(pc.nota)}${respPago(pc.id,1)}</div>`:''}`
                  : `<label class="pc-lab" for="pcOtros">¿Has pagado también la cuota de otros socios? <span class="muted">(si no, déjalo vacío)</span></label>
                     <input id="pcOtros" inputmode="numeric" maxlength="60" placeholder="Escribe sus números de socio. Ej.: 23 o 23 24" ${puede?'':'disabled'} >
                     <label class="pc-lab" for="pcNota">Comentario para la junta <span class="muted">(si hace falta)</span></label>
