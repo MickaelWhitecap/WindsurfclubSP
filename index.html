@@ -1365,9 +1365,9 @@ async function enviarCorreos(anio,tipo){
     ok.push(...(data.ok||[])); mal.push(...(data.fallidos||[]).map(f=>f.socio_id));
   }
   if(ok.length){ await guardarMensajes(anio,tipo,ok,'email'); await q(sb.from('avisos').insert({anio,tipo,destinatarios:ok.length})); await log(null,'aviso enviado',`${AVISOS[tipo].t} ${anio}: ${ok.length} correos desde la web`); }
-  b.textContent=`✓ Enviados ${ok.length} correos`; b.classList.add('hecho');
-  info.innerHTML=mal.length?`<b>No se pudo enviar a ${mal.length}:</b> ${mal.map(id=>`<span class="num">${S.socio[id]?.numero??''}</span> ${esc(S.socio[id]?.nombre||'')}`).join(', ')}. Avísales por WhatsApp.`:'Todos enviados.';
-  await cargar(); hecho(`Enviados ${ok.length} correos`);
+  if(ok.length){ b.textContent=`✓ Enviados ${ok.length} correos`; b.classList.add('hecho'); } else { b.disabled=false; b.textContent=`📧 Enviar ahora por correo a ${lista.length} socios`; }
+  info.innerHTML=!ok.length?'<b>No ha salido ningún correo.</b> Gmail no ha aceptado la contraseña. No se ha marcado nada como enviado.':mal.length?`<b>No se pudo enviar a ${mal.length}:</b> ${mal.map(id=>`<span class="num">${S.socio[id]?.numero??''}</span> ${esc(S.socio[id]?.nombre||'')}`).join(', ')}. Avísales por WhatsApp.`:'Todos enviados.';
+  if(ok.length){ await cargar(); hecho(`Enviados ${ok.length} correos`); }
 }
 function abrirCorreo(anio,tipo){
   const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo);
