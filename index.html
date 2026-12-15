@@ -165,7 +165,7 @@ dialog .hd h2{margin:0;flex:1;font-size:19px}dialog .bd{padding:20px;max-height:
 .wa-lista{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .wa-fila{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line)}.wa-fila:last-child{border-bottom:0}
 .btn.wa{background:#25d366;box-shadow:0 2px 0 #128c7e;text-decoration:none;white-space:nowrap}.btn.wa.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}
-#bMail{text-decoration:none}#bCorreo.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}#bMail.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none;white-space:normal}
+#bMail{text-decoration:none}.bloque{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:16px 0;background:var(--card)}.bloque h3{margin:0 0 6px}.bloque>p.muted{margin-top:0}#bCorreo.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none}#bMail.hecho{background:var(--mint-l);color:var(--ok);box-shadow:none;white-space:normal}
 .avisos details{border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
 .regd summary{display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none}.regd summary::-webkit-details-marker{display:none}.regd summary:after{content:"▼";display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;font-size:15px;flex:none}.regd[open] summary:after{content:"▲"}.regd h3{margin:18px 0 6px}
 .avisos details.nuevo{border-color:var(--sun)}.avisos details.nuevo summary{background:var(--sun-l)}
@@ -1305,36 +1305,44 @@ function vCampana(){
 }
 function verAviso(anio,tipo){
   const a=S.campanas.find(c=>c.anio===anio), av=AVISOS[tipo], d=destinatarios(a,tipo);
+  const nMsg=S.mensajes.filter(m=>m.anio===anio&&m.tipo===tipo).length, conMovil=d.socios.filter(s=>movil(s.telefono)).length;
+  const textoCom=(tipo==='apertura'?'':'Si ya has pagado tu cuota, no hagas caso de este aviso.\n\n')+av.cuerpo(a);
   $('#dlgT').textContent=av.t;
-  $('#dlgB').innerHTML=`<p class="muted" style="margin-top:0">${(()=>{const n=S.mensajes.filter(m=>m.anio===anio&&m.tipo===tipo).length; return n?`<span class="tag ok">Ya está en la ficha de ${n} socios</span> `:'';})()}Puedes avisar por WhatsApp (abajo) o por correo. El correo propio de la web llegará en el paso 4. Mientras tanto, copia el texto y los emails y envíalo desde tu Gmail, poniendo los emails en <b>CCO</b> para que nadie vea las direcciones de los demás.</p>
-    <label>Asunto</label><input id="avA" value="${esc(av.asunto(a))}">
-    <label>Mensaje</label><textarea id="avC" rows="14">${esc(av.cuerpo(a))}</textarea>
-    <label>Destinatarios: ${d.emails.length} emails (${av.a.toLowerCase()})</label><textarea id="avE" rows="3" readonly>${esc(d.emails.join(', '))}</textarea>
-    ${d.sinEmail.length?`<p class="muted">Sin email, avisar por teléfono: ${d.sinEmail.map(s=>`${s.numero} ${esc(s.nombre)}${s.telefono?' ('+esc(s.telefono)+')':''}`).join(', ')}.</p>`:''}
-    <h3>📣 En la web, como comunicado</h3>
-    <p class="muted" style="margin-top:0">Sale en «Comunicados» de todos los socios y llega como aviso a los ${S.movilesAvisos||0} móviles que lo tienen activado.${tipo==='apertura'?'':' Lo verán todos, también los que ya han pagado: se añade una línea para que lo ignoren. Además, se guarda en «Mis avisos» de cada socio con la cuota pendiente.'}</p>
-    <div class="flex"><button class="btn sun" id="bCom" onclick="avisoComunicado(${anio},'${tipo}')">Publicar como comunicado</button><span id="bComOk" class="muted"></span></div>
-    <h3>Por WhatsApp, al móvil de cada socio</h3>
-    <p class="muted" style="margin-top:0">Cada botón abre WhatsApp con el mensaje ya escrito para ese socio (con su importe). Solo tienes que pulsar enviar. Los que ya hayas abierto se marcan en verde.</p>
-    <div class="wa-lista">${d.socios.map(s=>{const m=movil(s.telefono); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow">${esc(s.nombre)}</span>${m?`<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-x="${esc(extraWA(a,s))}" onclick="this.href='https://wa.me/'+this.dataset.m+'?text='+encodeURIComponent($('#avC').value+this.dataset.x);this.classList.add('hecho');this.textContent='✓ Abierto';registrarWA(${anio},'${tipo}',${s.id})">WhatsApp</a>`:'<span class="muted" style="font-size:13px">sin móvil</span>'}</div>`;}).join('')}</div>
-    <h3>Por SMS, a todos de una vez</h3>
-    <p class="muted" style="margin-top:0">Puedes usar {importe}, {fin}, {prorroga}, {anio} y {numero}: se cambian por los datos de cada socio. Las tildes se quitan solas para que quepa en un SMS.</p>
-    <textarea id="smsT" rows="3" oninput="contarSMS(${anio},'${tipo}')">${esc(SMS[tipo])}</textarea>
-    <p id="smsInfo" class="muted" style="font-size:14px"></p>
-    <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div>
-    <h3>Por correo</h3>
-    <p class="muted" style="margin-top:0">La web lo manda ella sola desde <b>windsurfclubsanctipetri@gmail.com</b>, un correo a cada socio con su importe. Queda apuntado en su ficha y el aviso se marca como enviado.</p>
-    <div class="flex"><button class="btn sec" id="bPrueba" onclick="pruebaCorreo()">Enviarme una prueba</button><button class="btn" id="bCorreo" onclick="enviarCorreos(${anio},'${tipo}')">📧 Enviar ahora por correo a ${d.emails.length} socios</button></div>
+  $('#dlgB').innerHTML=`<p style="margin-top:0">Para: <b>${av.a.toLowerCase()}</b> (${d.socios.length} socios).${nMsg?` <span class="tag ok">Ya está en la ficha de ${nMsg} socios</span>`:''}</p>
+    <p class="muted" style="margin-top:0">Hay cuatro formas de avisar. Cada una tiene su propio mensaje y su propio botón. Puedes usar una o varias.</p>
+
+    <div class="bloque"><h3>1 · 📧 Por correo</h3>
+    <p class="muted">Lo manda la web desde <b>windsurfclubsanctipetri@gmail.com</b>, un correo a cada socio con su importe añadido al final. Va a ${d.emails.length} emails.${d.sinEmail.length?` Sin email: ${d.sinEmail.map(s=>`<span class="num">${s.numero}</span> ${esc(s.nombre)}`).join(', ')}.`:''}</p>
+    <label>Asunto del correo</label><input id="avA" value="${esc(av.asunto(a))}">
+    <label>Texto del correo</label><textarea id="avC" rows="12">${esc(av.cuerpo(a))}</textarea>
+    <div class="flex" style="margin-top:10px"><button class="btn sec" id="bPrueba" onclick="pruebaCorreo()">Enviarme una prueba</button><button class="btn" id="bCorreo" onclick="enviarCorreos(${anio},'${tipo}')">📧 Enviar ahora por correo a ${d.emails.length} socios</button></div>
     <p id="correoInfo" class="muted" style="font-size:14px"></p>
-    <details style="margin-top:10px"><summary class="muted">Otra forma: mandarlo yo desde mi programa de correo</summary>
-    <p class="muted" style="margin-top:8px">Pulsa «Abrir en mi correo»: se abre tu programa de correo con el asunto, el mensaje y los ${d.emails.length} emails ya puestos en <b>CCO</b> (nadie ve las direcciones de los demás). Tú solo tienes que pulsar <b>Enviar</b> allí.</p>
-    <div class="flex"><a class="btn" id="bMail" href="#" onclick="abrirCorreo(${anio},'${tipo}');return false">✉️ Abrir en mi correo</a></div>
-    <p class="muted" style="font-size:14px;margin:12px 0 4px">Si no se abre, cópialo a mano:</p>
-    <div class="flex"><button class="btn sec" onclick="copiar('#avA')">Copiar asunto</button><button class="btn sec" onclick="copiar('#avC')">Copiar mensaje</button><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button>
-      </div>
-    <p class="muted" style="font-size:14px;margin-bottom:4px"><b>Ojo:</b> la web no manda el correo. Pulsa este botón solo <b>después</b> de haberlo enviado tú desde tu correo.</p>
-    <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div></details>
-    <p class="muted" style="font-size:14px">Cada mensaje queda guardado en «Mis avisos» de la ficha del socio, para que lo pueda consultar cuando entre en la web. Los de WhatsApp se guardan al pulsar el botón.</p>`;
+    <details><summary class="muted">Otra forma: mandarlo yo desde mi programa de correo</summary>
+      <p class="muted" style="margin-top:8px">«Abrir en mi correo» abre tu programa de correo con el asunto, el texto y los emails en <b>CCO</b>. Tú pulsas Enviar allí.</p>
+      <div class="flex"><a class="btn sec" id="bMail" href="#" onclick="abrirCorreo(${anio},'${tipo}');return false">✉️ Abrir en mi correo</a><button class="btn sec" onclick="copiar('#avE')">Copiar emails</button></div>
+      <textarea id="avE" rows="2" readonly style="margin-top:8px">${esc(d.emails.join(', '))}</textarea>
+      <p class="muted" style="font-size:14px;margin-bottom:4px">Después de enviarlo tú, pulsa:</p>
+      <div class="flex"><button class="btn sun" onclick="marcarAviso(${anio},'${tipo}',${d.emails.length})">Marcar como enviado (ya lo mandé desde mi correo)</button></div>
+    </details></div>
+
+    <div class="bloque"><h3>2 · 📣 Comunicado en la web</h3>
+    <p class="muted">Sale en la pestaña «Comunicados» de <b>todos</b> los socios (${activos().length}), también de los que ya han pagado. Además suena un aviso en los <b>${S.movilesAvisos||0} móviles</b> de socios que han activado los avisos de la app (el resto lo ve cuando entra en la web).</p>
+    <label>Título del comunicado</label><input id="comT" value="${esc(av.asunto(a))}">
+    <label>Texto del comunicado</label><textarea id="comC" rows="10">${esc(textoCom)}</textarea>
+    <div class="flex" style="margin-top:10px"><button class="btn sun" id="bCom" onclick="avisoComunicado(${anio},'${tipo}')">📣 Publicar como comunicado</button><span id="bComOk" class="muted"></span></div></div>
+
+    <div class="bloque"><h3>3 · 💬 Por WhatsApp, uno a uno</h3>
+    <p class="muted">Cada botón abre WhatsApp con este texto y el importe de ese socio. Tú pulsas enviar en WhatsApp. Los que ya hayas abierto se ponen en verde.</p>
+    <label>Texto del WhatsApp</label><textarea id="waC" rows="8">${esc(av.cuerpo(a))}</textarea>
+    <div class="wa-lista" style="margin-top:10px">${d.socios.map(s=>{const m=movil(s.telefono); return `<div class="wa-fila"><span class="num">${s.numero}</span><span class="grow">${esc(s.nombre)}</span>${m?`<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/${m}" data-m="${m}" data-x="${esc(extraWA(a,s))}" onclick="this.href='https://wa.me/'+this.dataset.m+'?text='+encodeURIComponent($('#waC').value+this.dataset.x);this.classList.add('hecho');this.textContent='✓ Abierto';registrarWA(${anio},'${tipo}',${s.id})">WhatsApp</a>`:'<span class="muted" style="font-size:13px">sin móvil</span>'}</div>`;}).join('')}</div></div>
+
+    <div class="bloque"><h3>4 · 📱 Por SMS, a todos de una vez</h3>
+    <p class="muted">Va a los ${conMovil} socios con móvil. Es de pago (unos céntimos por SMS). Puedes usar {importe}, {fin}, {prorroga}, {anio} y {numero}: se cambian por los datos de cada socio. Las tildes se quitan solas.</p>
+    <label>Texto del SMS</label><textarea id="smsT" rows="3" oninput="contarSMS(${anio},'${tipo}')">${esc(SMS[tipo])}</textarea>
+    <p id="smsInfo" class="muted" style="font-size:14px"></p>
+    <div class="flex"><button class="btn" id="bSMS" onclick="enviarSMS(${anio},'${tipo}')">Enviar SMS</button></div></div>
+
+    <p class="muted" style="font-size:14px">Cada aviso queda guardado en «Mis avisos» de la ficha del socio.</p>`;
   if(!dlg.open) dlg.showModal();
   contarSMS(anio,tipo);
 }
@@ -1727,9 +1735,9 @@ async function guardarMensajes(anio,tipo,ids,canal){
 }
 async function registrarWA(anio,tipo,id){ await guardarMensajes(anio,tipo,[id],'whatsapp'); }
 async function avisoComunicado(anio,tipo){
-  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), titulo=$('#avA').value.trim().slice(0,120);
-  let texto=$('#avC').value.trim(); if(tipo!=='apertura') texto='Si ya has pagado tu cuota, no hagas caso de este aviso.\n\n'+texto;
-  if(!await confirmar(`Lo verán los ${activos().length} socios en «Comunicados», y ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} recibirán el aviso.`,{titulo:'¿Publicar este aviso como comunicado?',ok:'Publicar'})) return;
+  const a=S.campanas.find(c=>c.anio===anio), d=destinatarios(a,tipo), titulo=$('#comT').value.trim().slice(0,120);
+  const texto=$('#comC').value.trim();
+  if(!await confirmar(`Lo verán los ${activos().length} socios en la pestaña «Comunicados». Además sonará un aviso en ${S.movilesAvisos||0} móvil${S.movilesAvisos===1?'':'es'} (los de los socios que activaron los avisos de la app).`,{titulo:'¿Publicar este aviso como comunicado?',ok:'Publicar'})) return;
   const b=$('#bCom'), o=$('#bComOk'); b.disabled=true; o.textContent='Publicando…';
   let c; try{ [c]=await q(sb.from('comunicados_junta').insert({titulo,texto}).select('id')); }catch(e){ b.disabled=false; o.textContent=''; return; }
   const {data,error}=await sb.functions.invoke('avisar-comunicado',{body:{id:c.id}});
