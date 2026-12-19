@@ -134,6 +134,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .bar{height:14px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;border-radius:999px;background:var(--c)}
 .bancaja{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bc{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.bc h3{margin:0 0 8px}.bc .flex{padding:3px 0;font-size:15px}.bc .hay{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:17px}@media (max-width:600px){.bancaja{grid-template-columns:1fr}}
 .catf{margin:12px 0;font-weight:700}.catf .flex{margin-bottom:5px}.catf b{white-space:nowrap}
+details.catf>summary{list-style:none;cursor:pointer}details.catf>summary::-webkit-details-marker{display:none}.catflecha{display:inline-block;transition:transform .15s;color:var(--muted)}details.catf[open] .catflecha{transform:rotate(90deg)}.catdet{margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-weight:400}.catmov{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line)}.catmov:last-child{border-bottom:0}.catmov:hover{background:var(--bg)}.catmov a{font-size:14px;margin-left:6px}
 .ocup{display:grid;grid-template-columns:90px 1fr 84px;gap:12px;align-items:center;margin:10px 0;font-weight:700}
 .ocup .n{text-align:right;color:var(--muted);font-size:14px}
 .ocup .barw{position:relative}.ocup .cur{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ok);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--ok),0 1px 3px rgba(0,0,0,.3)}
@@ -2527,10 +2528,22 @@ const ejercicioPago = p => String(p.fecha)<CONT_DESDE ? 0 : Number(String(p.fech
 const cuentaPago = p => p.metodo==='efectivo'?'caja':'banco';
 const catPago = p => ({entrada:'Cuotas de entrada',atrasos:'Cuotas atrasadas'})[S.cuotas.find(k=>k.id===p.cuota_id)?.tipo] || 'Cuotas anuales';
 
-function htmlResumenCont(r,G){
+function htmlResumenCont(r,G,ap,url){
   const suma=l=>(l||[]).reduce((a,x)=>a+Number(x.importe),0), ing=suma(r.ingresos), gas=suma(r.gastos), res=ing-gas;
   const si=r.saldo_inicial==null?null:Number(r.saldo_inicial), max=Math.max(1,...(r.ingresos||[]).map(x=>+x.importe),...(r.gastos||[]).map(x=>+x.importe));
-  const barras=(l,color,vacio)=>l.length?l.map(x=>`<div class="catf"><div class="flex"><span class="grow">${esc(x.categoria)}</span><b>${eurC(x.importe)}</b></div><div class="bar"><i style="--c:${color};width:${Math.max(2,x.importe/max*100)}%"></i></div></div>`).join(''):`<p class="muted">${vacio}</p>`;
+  // Cada categoría se despliega con sus apuntes (fecha, concepto, a quién, banco o caja, importe y justificante)
+  const detalle=(tipo,cat)=>{ const l=(ap||[]).filter(m=>!m.anulado&&m.tipo===tipo&&m.categoria===cat).sort((x,y)=>x.fecha<y.fecha?1:x.fecha>y.fecha?-1:0);
+    if(!l.length) return CAT_CUOTAS.includes(cat)?`<p class="muted" style="font-size:14px;margin:6px 0 0">Son los pagos de cuotas de los socios${G?': el detalle está en la pestaña Cuotas.':'.'}</p>`:'';
+    return `<div class="catdet">${l.map(m=>{ const jus=m.justificantes||[], sin=tipo==='gasto'&&!nJus(m);
+      const docs=G?(nJus(m)?' 📎':''):jus.map(j=>url&&url[j.f]?` <a href="${esc(url[j.f])}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${icoJus(j.f)} ${esc(j.n||'Justificante')}</a>`:'').join('');
+      return `<div class="catmov"${G?` onclick="editarMov(${m.id})" style="cursor:pointer" title="Abrir el apunte"`:''}><span class="muted" style="min-width:52px;font-size:14px">${new Date(m.fecha+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</span>
+        <span class="grow"><b>${esc(m.concepto)}</b>${docs}${sin&&G?' <span class="tag warn">Sin justificante</span>':''}<br><span class="muted" style="font-size:14px;font-weight:600">${m.cuenta==='caja'?'💰 Caja':'🏦 Banco'}${m.proveedor?' · '+(tipo==='gasto'?'Pagado a ':'De ')+esc(m.proveedor):''}${m.notas?' · '+esc(m.notas):''}</span></span>
+        <b>${eurC(m.importe)}</b></div>`; }).join('')}</div>`; };
+  const barras=(l,color,vacio,tipo)=>{ if(!l.length) return `<p class="muted">${vacio}</p>`; const tot=l.reduce((a,x)=>a+Number(x.importe),0);
+    return l.map(x=>{ const det=ap?detalle(tipo,x.categoria):'', pct=tot?Math.round(x.importe/tot*100):0;
+      const cab=`<div class="flex"><span class="grow">${det?'<span class="catflecha">▸</span> ':''}${esc(x.categoria)} <span class="muted" style="font-size:14px">· ${x.n} ${tipo==='gasto'?(x.n===1?'gasto':'gastos'):(x.n===1?'cobro':'cobros')} · ${pct} %</span></span><b>${eurC(x.importe)}</b></div><div class="bar"><i style="--c:${color};width:${Math.max(2,x.importe/max*100)}%"></i></div>`;
+      return det?`<details class="catf"><summary>${cab}</summary>${det}</details>`:`<div class="catf">${cab}</div>`; }).join('')
+      +`<div class="flex" style="border-top:1px solid var(--line);padding-top:8px;margin-top:6px"><b class="grow">Total</b><b>${eurC(tot)}</b></div>`; };
   const meses=(r.meses||[]).filter(m=>m.ingresos||m.gastos);
   const cs=(r.cuentas||[{cuenta:'banco'},{cuenta:'caja'}]).map(c=>{ const x={cuenta:c.cuenta,inicial:Number(c.inicial)||0,entra:Number(c.entra)||0,sale:Number(c.sale)||0,te:Number(c.traspaso_entra)||0,ts:Number(c.traspaso_sale)||0}; x.hay=x.inicial+x.entra-x.sale+x.te-x.ts; return x; });
   return `<div class="kpis">
@@ -2546,8 +2559,8 @@ function htmlResumenCont(r,G){
     ${c.te||c.ts?`<div class="flex"><span class="grow">${c.cuenta==='banco'?'Traspasos con la caja':'Traspasos con el banco'}</span><b>${c.te-c.ts<0?'−':'+'}${eurC(Math.abs(c.te-c.ts))}</b></div>`:''}
     <div class="flex hay"><span class="grow">${r.anio<ANIO?'Quedó el 31 de diciembre':'Hay ahora'}</span><b style="${c.hay<0?'color:var(--bad)':''}">${si==null?'—':(c.hay<0?'−':'')+eurC(Math.abs(c.hay))}</b></div>${si!=null&&c.hay<0&&G?'<p class="err" style="margin:6px 0 0;font-size:14px">⚠️ No puede quedar en negativo. Revisa los apuntes o el dinero del 1 de enero.</p>':''}</div>`).join('')}</div>
     ${si==null?`<p class="muted" style="margin-bottom:0">${G?'Pulsa «Dinero al empezar» y escribe lo que había el 27 de noviembre en el banco y en la caja.':'Falta que la junta ponga el dinero con el que empezamos.'}</p>`:''}</div>
-  <div class="card"><h2>¿De dónde viene el dinero?</h2>${barras(r.ingresos||[],'var(--mint)','Todavía no ha entrado nada este año.')}</div>
-  <div class="card"><h2>¿En qué se gasta?</h2>${barras(r.gastos||[],'var(--coral)','Todavía no hay gastos apuntados este año.')}</div>
+  <div class="card"><h2>¿De dónde viene el dinero?</h2>${ap?'<p class="muted" style="margin-top:-6px">Pulsa cada línea para ver de dónde viene cada cobro.</p>':''}${barras(r.ingresos||[],'var(--mint)','Todavía no ha entrado nada este año.','ingreso')}</div>
+  <div class="card"><h2>¿En qué se gasta?</h2>${ap?`<p class="muted" style="margin-top:-6px">Pulsa cada línea para ver cada gasto: la fecha, qué es, a quién se paga, si sale del banco o de la caja y ${G?'su justificante. Pulsa un gasto para abrirlo.':'su factura.'}</p>`:''}${barras(r.gastos||[],'var(--coral)','Todavía no hay gastos apuntados este año.','gasto')}</div>
   ${meses.length?`<div class="card"><h2>Mes a mes</h2><table><thead><tr><th>Mes</th><th style="text-align:right">Entra</th><th style="text-align:right">Sale</th></tr></thead><tbody>${meses.map(m=>`<tr><td>${MESES[m.mes]}</td><td style="text-align:right;white-space:nowrap">${m.ingresos?eurC(m.ingresos):'—'}</td><td style="text-align:right;white-space:nowrap">${m.gastos?eurC(m.gastos):'—'}</td></tr>`).join('')}</tbody></table>${r.ultimo?`<p class="muted" style="font-size:14px;margin-bottom:0">Último apunte: ${fLarga(r.ultimo)}.</p>`:''}</div>`:''}`;
 }
 
@@ -2935,7 +2948,7 @@ async function vCuentas(){
   if(rutas.length){ const {data:u}=await sb.storage.from('justificantes').createSignedUrls(rutas,3600); (u||[]).forEach((d,i)=>{ if(d&&d.signedUrl) url[rutas[i]]=d.signedUrl; }); }
   if(S.vista!=='cuentas') return;
   $('#main').innerHTML=cab+`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Cuentas del club ${a}</h2>${selAnioCont()}</div>
-    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false)+htmlApuntesSocio(a,apuntes,url)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
+    <p style="margin-bottom:0">Lo que entra y lo que sale del club, para que todos los socios lo veáis. Se actualiza solo cada vez que la junta apunta algo.</p>${notaInicioCont(a)}</div>`+htmlResumenCont(data,false,apuntes,url)+htmlApuntesSocio(a,apuntes,url)+htmlPresup(a,data,false)+htmlCuentasAnuales(false);
 }
 // Lista de gastos y otros ingresos que ven los socios: con a quién se paga, notas y justificantes
 function htmlApuntesSocio(a,l,url){
@@ -2969,7 +2982,7 @@ async function vContab(){
   $('#main').innerHTML=`<div class="card aviso-camp"><div class="flex"><h2 class="grow" style="margin:0">Contabilidad ${a}</h2>${selAnioCont()}</div>
     <p>Los cobros de cuotas entran solos. Aquí apuntáis los <b>gastos</b> (con la foto o el PDF de la factura) y los <b>otros ingresos</b>, como una subvención. Los socios ven el resumen y cada apunte, con a quién se paga, sus notas y su factura, en su pestaña «Cuentas del club».</p>
     <div class="flex"><button class="btn sun" onclick="editarMov(null,'gasto')">➖ Apuntar un gasto</button><button class="btn sec" onclick="editarMov(null,'ingreso')">➕ Apuntar otro ingreso</button><button class="btn sec" onclick="nuevoTraspaso()">🔁 Pasar dinero entre banco y caja</button>${a===CONT_INI?`<button class="btn sec" onclick="saldoInicial()">📅 Dinero al empezar</button>`:''}<button class="btn sec" onclick="descargarCont(${a})">⬇️ Descargar para Excel</button></div>${notaInicioCont(a)}</div>`
-    + htmlResumenCont(r.data||{ingresos:[],gastos:[],meses:[]},true) + htmlPresup(a,r.data||{},true)
+    + htmlResumenCont(r.data||{ingresos:[],gastos:[],meses:[]},true,movs) + htmlPresup(a,r.data||{},true)
     + `<div class="card"><h2>Apuntes de ${a}</h2><div class="lista">
       <div class="flex" style="padding:8px 10px"><span class="muted" style="min-width:52px;font-size:14px">Solos</span><span class="grow"><b>Cobros de cuotas</b><br><span class="muted" style="font-size:14px">${pagosA.length} pagos, salen de la pestaña Cuotas${efe?` · ${eurC(efe)} en efectivo a la caja`:''}${pend?` · faltan ${eurC(pend)} por cobrar`:''}</span></span><b style="color:var(--ok)">+${eurC(cobrado)}</b></div>
       ${[...movs.map(m=>({f:m.fecha,id:m.id,h:fila(m)})),...tras.map(t=>({f:t.fecha,id:t.id,h:filaT(t)}))].sort((x,y)=>x.f<y.f?1:x.f>y.f?-1:y.id-x.id).map(x=>x.h).join('')||'<p class="muted" style="padding:0 10px">Todavía no hay gastos ni otros ingresos apuntados.</p>'}</div></div>` + htmlCuentasAnuales(true);
