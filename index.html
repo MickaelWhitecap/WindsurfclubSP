@@ -823,6 +823,14 @@ const es70 = c => !!c && c.estado==='exenta' && /mayor de 70/i.test(c.motivo_exe
 function estadoTag(c){ if(!c) return '<span class="tag">sin cuota</span>'; const m={pagada:'ok',pendiente:'warn',exenta:''}[c.estado]; return `<span class="tag ${m}">${es70(c)?'exenta · mayor de 70':c.estado}</span>`; }
 
 // ---------- Resumen ----------
+// «Ocupación por nave»: la junta en Resumen y los socios en Naves (rpc ocupacion_naves, solo cifras)
+function htmlOcupacion(porNave,anio,intro=''){
+  return `<div class="card"><h2>Ocupación por nave</h2>${intro}
+    <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span> &nbsp; <span style="white-space:nowrap"><span class="dot-pag"></span>Cuotas ${anio} pagadas</span></p>
+    ${porNave.map(({n,oc,pg})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="barw"><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="cur" style="left:${n.capacidad?Math.min(100,pg/n.capacidad*100):0}%" title="${pg} hueco${pg===1?'':'s'} con la cuota ${anio} pagada"></span></div><span class="n">${oc} / ${n.capacidad}<small>${pg} pagad${pg===1?'o':'os'} <span class="pp">${oc?Math.round(pg/oc*100):0} %</span></small></span></div>`).join('')}
+    ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); const pt=porNave.reduce((a,x)=>a+x.pg,0); return `<div class="ocup-total"><span style="color:var(--ok);margin-right:auto;white-space:nowrap"><span class="dot-pag"></span>${pt} pagados <span class="pct" style="color:var(--ok);background:var(--ok-l);font-size:16px">${o?Math.round(pt/o*100):0} %</span> <span style="font-size:13px;font-weight:600">de los ocupados</span></span><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
+  </div>`;
+}
 function resumen(){
   const act=activos().length, anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO);
   const cs=S.cuotas.filter(c=>c.anio===anio&&c.tipo==='anual');
@@ -837,11 +845,7 @@ function resumen(){
     <div class="kpi k3"><div class="ico">${ICO.euro}</div><span>Cobrado temporada ${anio}</span><b>${eur(cobrado)}</b><span>desde el 1/11/${anio-1}</span></div>
     <div class="kpi k4"><div class="ico">${ICO.espera}</div><span>En lista de espera</span><b>${S.espera.filter(e=>e.estado==='esperando').length}</b><span>${S.espera.filter(e=>e.tipo==='interna'&&e.estado==='esperando').length} internas</span></div>
   </div>
-  <div class="card"><h2>Ocupación por nave</h2>
-    <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span> &nbsp; <span style="white-space:nowrap"><span class="dot-pag"></span>Cuotas ${anio} pagadas</span></p>
-    ${porNave.map(({n,oc,pg})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="barw"><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="cur" style="left:${n.capacidad?Math.min(100,pg/n.capacidad*100):0}%" title="${pg} hueco${pg===1?'':'s'} con la cuota ${anio} pagada"></span></div><span class="n">${oc} / ${n.capacidad}<small>${pg} pagad${pg===1?'o':'os'} <span class="pp">${oc?Math.round(pg/oc*100):0} %</span></small></span></div>`).join('')}
-    ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); const pt=porNave.reduce((a,x)=>a+x.pg,0); return `<div class="ocup-total"><span style="color:var(--ok);margin-right:auto;white-space:nowrap"><span class="dot-pag"></span>${pt} pagados <span class="pct" style="color:var(--ok);background:var(--ok-l);font-size:16px">${o?Math.round(pt/o*100):0} %</span> <span style="font-size:13px;font-weight:600">de los ocupados</span></span><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
-  </div>
+  ${htmlOcupacion(porNave,anio)}
   <div class="card" id="regWeb"><p class="muted" style="margin:0">Cargando los socios registrados en la web…</p></div>
   <div class="card"><h2>Para revisar</h2><div class="lista">
     <a href="#" onclick="localStorage.setItem('navesDatos','1');ir('naves');return false"><span class="grow"><b>${sinHueco.length} socio${sinHueco.length===1?'':'s'} sin hueco</b><br><span class="muted" style="font-size:14px">En patio o pendientes de asignar. Están al final de «Naves» → «Datos de cada socio».</span></span><span class="tag">Ver</span></a>
@@ -2235,7 +2239,10 @@ async function vMapa(){
     <p style="margin:0 0 10px;font-size:18px">Huecos totales: <b style="color:var(--ink)">${(data||[]).length}</b></p>
     <p class="muted" style="margin:0">Aquí ves cómo están repartidos los huecos y el número del socio que ocupa cada uno. ${mios.length?`Los tuyos están marcados en color: ${mios.map(r=>`<b style="color:var(--ink)">${esc(r.nave)}, hueco ${esc(r.codigo)}</b>`).join(', ')}.`:'Ahora mismo no tienes hueco.'} Si quieres un hueco libre, apúntate a la lista de espera escribiendo a la junta desde «Sugerencias». <b style="color:var(--ink)">Pulsa el nombre de una nave para ver sus huecos.</b></p>
     <p style="margin:10px 0 0"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p></div>
-  ${htmlNavesDesplegables(naves,encN)}`;
+  <div id="ocupSoc"></div>${htmlNavesDesplegables(naves,encN)}`;
+  const {data:oc}=await sb.rpc('ocupacion_naves'); if(S.vista!=='mapa'||!oc||!oc.length||!$('#ocupSoc')) return;
+  $('#ocupSoc').outerHTML=htmlOcupacion(oc.map(r=>({n:{nombre:r.nave,tipo:r.tipo,capacidad:r.capacidad},oc:r.ocupados,pg:r.pagados})),oc[0].anio,
+    `<p class="muted" style="margin-top:-6px">Cuántos huecos hay ocupados en cada nave y cuántos tienen ya pagada la cuota ${oc[0].anio} (el punto verde).</p>`);
 }
 
 // ---------- Lista de espera para socios (solo para mirar) ----------
