@@ -826,9 +826,9 @@ function estadoTag(c){ if(!c) return '<span class="tag">sin cuota</span>'; const
 // «Ocupación por nave»: la junta en Resumen y los socios en Naves (rpc ocupacion_naves, solo cifras)
 function htmlOcupacion(porNave,anio,intro=''){
   return `<div class="card"><h2>Ocupación por nave</h2>${intro}
-    <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span> &nbsp; <span style="white-space:nowrap"><span class="dot-pag"></span>Cuotas ${anio} pagadas</span></p>
-    ${porNave.map(({n,oc,pg})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="barw"><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="cur" style="left:${n.capacidad?Math.min(100,pg/n.capacidad*100):0}%" title="${pg} hueco${pg===1?'':'s'} con la cuota ${anio} pagada"></span></div><span class="n">${oc} / ${n.capacidad}<small>${pg} pagad${pg===1?'o':'os'} <span class="pp">${oc?Math.round(pg/oc*100):0} %</span></small></span></div>`).join('')}
-    ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); const pt=porNave.reduce((a,x)=>a+x.pg,0); return `<div class="ocup-total"><span style="color:var(--ok);margin-right:auto;white-space:nowrap"><span class="dot-pag"></span>${pt} pagados <span class="pct" style="color:var(--ok);background:var(--ok-l);font-size:16px">${o?Math.round(pt/o*100):0} %</span> <span style="font-size:13px;font-weight:600">de los ocupados</span></span><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
+    <p class="muted" style="margin-top:-6px"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span> &nbsp; <span style="white-space:nowrap"><span class="dot-pag"></span>Cuotas ${anio} pagadas</span> &nbsp; ${porNave.some(x=>x.ex!=null)?`<span style="white-space:nowrap"><b style="color:var(--ok)">P</b> = pagados · <b style="color:var(--ok)">E</b> = exentos (mayores de 70)</span>`:''}</p>
+    ${porNave.map(({n,oc,pg,ex})=>`<div class="ocup nave ${tipoC(n)}"><span><span class="dot"></span>${esc(n.nombre)}</span><div class="barw"><div class="bar"><i style="width:${Math.min(100,oc/n.capacidad*100)}%"></i></div><span class="cur" style="left:${n.capacidad?Math.min(100,pg/n.capacidad*100):0}%" title="${pg} hueco${pg===1?'':'s'} con la cuota ${anio} pagada"></span></div><span class="n">${oc} / ${n.capacidad}<small${ex==null?'':` title="${pg} pagado${pg===1?'':'s'} y ${ex} exento${ex===1?'':'s'} (mayores de 70)"`}>${ex==null?`${pg} pagad${pg===1?'o':'os'}`:`${pg}P-${ex}E`} <span class="pp">${oc?Math.round(pg/oc*100):0} %</span></small></span></div>`).join('')}
+    ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); const pt=porNave.reduce((a,x)=>a+x.pg,0), hayE=porNave.some(x=>x.ex!=null), et=porNave.reduce((a,x)=>a+(x.ex||0),0); return `<div class="ocup-total"><span style="color:var(--ok);margin-right:auto;white-space:nowrap"${hayE?` title="${pt} pagados y ${et} exentos (mayores de 70)"`:''}><span class="dot-pag"></span>${hayE?`${pt}P-${et}E`:`${pt} pagados`} <span class="pct" style="color:var(--ok);background:var(--ok-l);font-size:16px">${o?Math.round(pt/o*100):0} %</span> <span style="font-size:13px;font-weight:600">de los ocupados</span></span><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
   </div>`;
 }
 function resumen(){
@@ -837,7 +837,7 @@ function resumen(){
   const pend=cs.filter(c=>c.estado==='pendiente'), cobrado=S.pagos.filter(p=>p.fecha>=`${anio-1}-11-01`).reduce((a,p)=>a+Number(p.importe),0);
   const sinHueco=activos().filter(s=>!S.huecos.some(h=>h.socio_id===s.id));
   const estC=Object.fromEntries(cs.map(c=>[c.socio_id,es70(c)?'mayor70':c.estado]));
-  const porNave=S.naves.map(n=>{const hs=S.huecos.filter(h=>h.nave_id===n.id&&h.socio_id), oc=hs.length; const pg=hs.filter(h=>!h.cesion&&estC[h.socio_id]&&estC[h.socio_id]!=='pendiente'&&estC[h.socio_id]!=='mayor70').length; return {n,oc,pg};});
+  const porNave=S.naves.map(n=>{const hs=S.huecos.filter(h=>h.nave_id===n.id&&h.socio_id), oc=hs.length; const pg=hs.filter(h=>!h.cesion&&estC[h.socio_id]&&estC[h.socio_id]!=='pendiente'&&estC[h.socio_id]!=='mayor70').length, ex=hs.filter(h=>!h.cesion&&estC[h.socio_id]==='mayor70').length; return {n,oc,pg,ex};});
   $('#main').innerHTML = avisoValidar() + `
   <div class="kpis">
     <div class="kpi k1"><div class="ico">${ICO.socios}</div><span>Socios activos</span><b>${act} / 175</b><span>${175-act===0?'Club completo':(175-act)+' plazas libres'}</span></div>
@@ -2241,7 +2241,7 @@ async function vMapa(){
     <p style="margin:10px 0 0"><span class="nave" style="display:inline"><span class="dot"></span>Windsurf</span> &nbsp; <span class="nave foil" style="display:inline"><span class="dot"></span>Foil</span> &nbsp; <span class="nave kayak" style="display:inline"><span class="dot"></span>Kayak</span></p></div>
   <div id="ocupSoc"></div>${htmlNavesDesplegables(naves,encN)}`;
   const {data:oc}=await sb.rpc('ocupacion_naves'); if(S.vista!=='mapa'||!oc||!oc.length||!$('#ocupSoc')) return;
-  $('#ocupSoc').outerHTML=htmlOcupacion(oc.map(r=>({n:{nombre:r.nave,tipo:r.tipo,capacidad:r.capacidad},oc:r.ocupados,pg:r.pagados})),oc[0].anio,
+  $('#ocupSoc').outerHTML=htmlOcupacion(oc.map(r=>({n:{nombre:r.nave,tipo:r.tipo,capacidad:r.capacidad},oc:r.ocupados,pg:r.pagados,ex:r.exentos})),oc[0].anio,
     `<p class="muted" style="margin-top:-6px">Cuántos huecos hay ocupados en cada nave y cuántos tienen ya pagada la cuota ${oc[0].anio} (el punto verde).</p>`);
 }
 
