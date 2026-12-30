@@ -134,6 +134,11 @@ label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10p
 .bar{height:14px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;border-radius:999px;background:var(--c)}
 .bancaja{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bc{border:1px solid var(--line);border-radius:14px;padding:12px 14px}.bc h3{margin:0 0 8px}.bc .flex{padding:3px 0;font-size:15px}.bc .hay{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-size:17px}@media (max-width:600px){.bancaja{grid-template-columns:1fr}}
 .catf{margin:12px 0;font-weight:700}.catf .flex{margin-bottom:5px}.catf b{white-space:nowrap}
+/* Resumen: cada línea de «Cuotas al día» despliega su detalle debajo de las tarjetas */
+.kpis.res{grid-template-columns:repeat(4,1fr);grid-auto-flow:dense}@media (max-width:900px){.kpis.res{grid-template-columns:1fr 1fr}}
+.kpi button.kpi-h{display:flex;align-items:center;gap:6px;width:100%;margin:2px 0 0;padding:5px 0;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);text-align:left;cursor:pointer}.kpi button.kpi-h:hover .kt,.kpi button.kpi-h[aria-expanded="true"] .kt{text-decoration:underline;color:var(--ink)}.kpi button.kpi-h .grow{flex:1;min-width:0}.kpi button.kpi-h .kf{flex:none;color:var(--sea);font-size:12px;white-space:nowrap}
+.kdet{grid-column:1/-1;margin:0}.kdet[hidden]{display:none}.kdet h3{margin:16px 0 6px;font-size:16px}.kdet-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:6px}
+.kdet-i{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;font-size:15px;text-align:left}button.kdet-i{cursor:pointer}button.kdet-i:hover{background:var(--bg)}.kdet-i .grow{min-width:0;overflow-wrap:anywhere}.kdet-i .hue{flex:none;max-width:45%;color:var(--muted);font-size:14px;font-weight:700;text-align:right}
 details.catf>summary{list-style:none;cursor:pointer}details.catf>summary::-webkit-details-marker{display:none}.catflecha{display:inline-block;transition:transform .15s;color:var(--muted)}details.catf[open] .catflecha{transform:rotate(90deg)}.catdet{margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-weight:400}.catmov{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line)}.catmov:last-child{border-bottom:0}.catmov:hover{background:var(--bg)}.catmov a{font-size:14px;margin-left:6px}
 .ocup{display:grid;grid-template-columns:90px 1fr 124px;gap:12px;align-items:center;margin:10px 0;font-weight:700}
 .ocup .n{text-align:right;color:var(--muted);font-size:14px}
@@ -552,6 +557,7 @@ function ir(k){
   if(S.previaSocio){ irPrevia(k); return; }
   usar(k);
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  if(S.vista!==k) S.detRes=null; // al entrar en Resumen, el detalle sale siempre plegado
   S.vista=k; ({extraccion:vExtraccion,resumen,socios:vSocios,naves:vNaves,global:()=>{S.vista='naves'; verNavesDatos(true);},cuotas:vCuotas,campana:vCampana,espera:vEspera,minave:vNaves,validar:vValidar,junta:vJunta,sugerencias:vSugerencias,tablon:vTablon,comunicados:vComunicados,votaciones:vVotaciones,yo:vYo,punteo:vPunteo,movs:vMovs,uso:vUso,mapa:vMapa,esperasoc:vEsperaSoc,contab:vContab,cuentas:vCuentas,docs:vDocs,actividad:vActividad,venta:vVenta})[k]();
 }
 const activos = () => S.socios.filter(s=>s.estado==='activo');
@@ -831,6 +837,34 @@ function htmlOcupacion(porNave,anio,intro=''){
     ${(()=>{const o=porNave.reduce((a,x)=>a+x.oc,0), c=porNave.reduce((a,x)=>a+Number(x.n.capacidad||0),0); const pt=porNave.reduce((a,x)=>a+x.pg,0), hayE=porNave.some(x=>x.ex!=null), et=porNave.reduce((a,x)=>a+(x.ex||0),0); return `<div class="ocup-total"><span style="color:var(--ok);margin-right:auto;white-space:nowrap"${hayE?` title="${pt} pagados y ${et} exentos (mayores de 70)"`:''}><span class="dot-pag"></span>${hayE?`${pt}P-${et}E`:`${pt} pagados`} <span class="pct" style="color:var(--ok);background:var(--ok-l);font-size:16px">${o?Math.round(pt/o*100):0} %</span> <span style="font-size:13px;font-weight:600">de los ocupados</span></span><span>Total</span><b>${o} / ${c}</b><span class="pct">${c?Math.round(o/c*100):0} %</span></div>`;})()}
   </div>`;
 }
+// Detalle que se despliega al pulsar cada línea de «Cuotas al día». Las cifras salen de estas mismas listas.
+function detallesResumen(cs){
+  const est=Object.fromEntries(cs.map(c=>[c.socio_id,es70(c)?'mayor70':c.estado])), hp=S.huecos.filter(h=>h.socio_id&&!h.cesion);
+  return {
+    mayores:{t:'👴 Mayores de 70 (no pagan)',c:'h7',socios:cs.filter(es70).map(c=>S.socio[c.socio_id]).filter(Boolean).sort((a,b)=>a.numero-b.numero)},
+    pagados:{t:'📍 Huecos pagados',c:'hp',huecos:hp.filter(h=>est[h.socio_id]&&est[h.socio_id]!=='pendiente'&&est[h.socio_id]!=='mayor70')},
+    h70:{t:'📍 Huecos de mayores de 70',c:'h7',huecos:hp.filter(h=>est[h.socio_id]==='mayor70')},
+    pendientes:{t:'📍 Huecos pendientes',c:'hn',huecos:hp.filter(h=>est[h.socio_id]==='pendiente')},
+    libres:{t:'📍 Huecos libres',c:'hl',huecos:S.huecos.filter(h=>!h.socio_id)}
+  };
+}
+const nDet = d => (d.socios||d.huecos).length;
+function lineasDetalle(D){
+  return Object.entries(D).filter(([k,d])=>nDet(d)||(k!=='mayores'&&k!=='h70')).map(([k,d])=>`<button type="button" class="kpi-h" data-det="${k}" aria-expanded="${S.detRes===k}" aria-controls="kdet" onclick="verDetalle('${k}')"><span class="grow"><span class="kt">${d.t}:</span> <b class="${d.c}">${nDet(d)}</b></span><span class="kf" aria-hidden="true">${S.detRes===k?'▲':'▼'}</span></button>`).join('');
+}
+function htmlDetalle(d){
+  if(!d) return '';
+  const fila=(s,der)=>s?`<button type="button" class="kdet-i" onclick="ficha(${s.id})"><span class="num">${s.numero??''}</span><span class="grow">${esc(s.nombre)}</span><span class="hue">${der}</span></button>`:`<div class="kdet-i"><span class="grow">Libre</span><span class="hue">${der}</span></div>`;
+  const cuerpo = !nDet(d) ? '<p class="muted">Ninguno.</p>'
+    : d.socios ? `<div class="kdet-l" style="margin-top:12px">${d.socios.map(s=>fila(s,[edad(s.fecha_nacimiento),esc(huecosTxt(s.id))||'sin hueco'].filter(Boolean).join('<br>'))).join('')}</div>`
+    : S.naves.map(n=>{ const l=d.huecos.filter(h=>h.nave_id===n.id).sort((a,b)=>a.codigo.localeCompare(b.codigo,'es',{numeric:true})); return l.length?`<h3><span class="nave ${tipoC(n)}" style="display:inline"><span class="dot"></span>${esc(n.nombre)}</span> <span class="muted">(${l.length})</span></h3><div class="kdet-l">${l.map(h=>fila(S.socio[h.socio_id],'Hueco '+esc(h.codigo))).join('')}</div>`:''; }).join('');
+  return `<div class="flex"><h2 class="grow" style="margin:0">${d.t}: ${nDet(d)}</h2><button type="button" class="btn sec small" onclick="verDetalle(null)">Cerrar ▲</button></div>${d===S.detalles.libres||!nDet(d)?'':'<p class="muted" style="margin:4px 0 0;font-size:14px">Pulsa un socio para abrir su ficha.</p>'}${cuerpo}`;
+}
+function verDetalle(k){
+  S.detRes = S.detRes===k?null:k;
+  document.querySelectorAll('[data-det]').forEach(b=>{ const a=b.dataset.det===S.detRes; b.setAttribute('aria-expanded',a); b.querySelector('.kf').textContent=a?'▲':'▼'; });
+  const c=$('#kdet'); c.hidden=!S.detRes; c.innerHTML=htmlDetalle(S.detalles[S.detRes]);
+}
 function resumen(){
   const act=activos().length, anio=Math.max(...S.cuotas.map(c=>c.anio), ANIO);
   const cs=S.cuotas.filter(c=>c.anio===anio&&c.tipo==='anual');
@@ -838,10 +872,12 @@ function resumen(){
   const sinHueco=activos().filter(s=>!S.huecos.some(h=>h.socio_id===s.id));
   const estC=Object.fromEntries(cs.map(c=>[c.socio_id,es70(c)?'mayor70':c.estado]));
   const porNave=S.naves.map(n=>{const hs=S.huecos.filter(h=>h.nave_id===n.id&&h.socio_id), oc=hs.length; const pg=hs.filter(h=>!h.cesion&&estC[h.socio_id]&&estC[h.socio_id]!=='pendiente'&&estC[h.socio_id]!=='mayor70').length, ex=hs.filter(h=>!h.cesion&&estC[h.socio_id]==='mayor70').length; return {n,oc,pg,ex};});
+  S.detalles=detallesResumen(cs);
   $('#main').innerHTML = avisoValidar() + `
-  <div class="kpis">
+  <div class="kpis res">
     <div class="kpi k1"><div class="ico">${ICO.socios}</div><span>Socios activos</span><b>${act} / 175</b><span>${175-act===0?'Club completo':(175-act)+' plazas libres'}</span></div>
-    <div class="kpi k2"><div class="ico">${ICO.ok}</div><span>Cuotas ${anio} al día</span><b>${cs.filter(c=>c.estado!=='pendiente').length} / ${cs.length}</b><span>${pend.length?pend.length+' pendientes':'Ninguna pendiente'}</span>${(()=>{ const n70=cs.filter(es70).length; return n70?`<span class="kpi-h">👴 Mayores de 70 (no pagan): <b class="h7">${n70}</b></span>`:''; })()}${(()=>{ const est=Object.fromEntries(cs.map(c=>[c.socio_id,es70(c)?'mayor70':c.estado])), hp=S.huecos.filter(h=>h.socio_id&&!h.cesion); const pag=hp.filter(h=>est[h.socio_id]&&est[h.socio_id]!=='pendiente'&&est[h.socio_id]!=='mayor70').length, pen=hp.filter(h=>est[h.socio_id]==='pendiente').length, h70=hp.filter(h=>est[h.socio_id]==='mayor70').length; return `<span class="kpi-h">📍 Huecos pagados: <b class="hp">${pag}</b></span>${h70?`<span class="kpi-h" style="margin-top:2px">📍 Huecos de mayores de 70: <b class="h7">${h70}</b></span>`:''}<span class="kpi-h" style="margin-top:2px">📍 Huecos pendientes: <b class="hn">${pen}</b></span><span class="kpi-h" style="margin-top:2px">📍 Huecos libres: <b class="hl">${S.huecos.filter(h=>!h.socio_id).length}</b></span>`; })()}</div>
+    <div class="kpi k2"><div class="ico">${ICO.ok}</div><span>Cuotas ${anio} al día</span><b>${cs.filter(c=>c.estado!=='pendiente').length} / ${cs.length}</b><span>${pend.length?pend.length+' pendientes':'Ninguna pendiente'}</span>${lineasDetalle(S.detalles)}</div>
+    <div class="card kdet" id="kdet"${S.detRes?'':' hidden'}>${htmlDetalle(S.detalles[S.detRes])}</div>
     <div class="kpi k3"><div class="ico">${ICO.euro}</div><span>Cobrado temporada ${anio}</span><b>${eur(cobrado)}</b><span>desde el 1/11/${anio-1}</span></div>
     <div class="kpi k4"><div class="ico">${ICO.espera}</div><span>En lista de espera</span><b>${S.espera.filter(e=>e.estado==='esperando').length}</b><span>${S.espera.filter(e=>e.tipo==='interna'&&e.estado==='esperando').length} internas</span></div>
   </div>
