@@ -862,13 +862,16 @@ function vSocios(){
   let lista=S.socios.filter(s=>ver==='todos'||s.estado===ver);
   if(filtro){ const f=filtro.toLowerCase(); lista=lista.filter(s=>[s.numero,s.nombre,s.email,s.dni,s.telefono,huecosTxt(s.id)].join(' ').toLowerCase().includes(f)); }
   lista.sort((a,b)=> orden==='nombre'? a.nombre.localeCompare(b.nombre,'es') : (a.numero-b.numero));
+  // Números de socio sin dueño: salen en su sitio como «disponible» (al final si se ordena por nombre)
+  const nSocios=lista.length, libres=ver==='baja'?[]:libresNumeros().filter(n=>!filtro||(n+' número disponible libre').includes(filtro.toLowerCase())).map(n=>({libre:true,numero:n}));
+  if(libres.length){ lista=lista.concat(libres); if(orden!=='nombre') lista.sort((a,b)=>a.numero-b.numero); }
   $('#main').innerHTML = `<div class="card">
-    <div class="flex"><h2 class="grow" style="margin:0">Socios (${lista.length})</h2><button class="btn sun small" onclick="elegirVistaSocio()">Ver como un socio</button>
+    <div class="flex"><h2 class="grow" style="margin:0">Socios (${nSocios})${libres.length?` <span class="tag ok">${libres.length===1?'1 número disponible':libres.length+' números disponibles'}</span>`:''}</h2><button class="btn sun small" onclick="elegirVistaSocio()">Ver como un socio</button>
       <select id="fVer" style="width:auto"><option value="activo">Activos</option><option value="baja">Bajas</option><option value="todos">Todos</option></select>
       <button class="btn sec" onclick="descargarExcel()">⬇️ Descargar a Excel</button><button class="btn" onclick="ficha(null)" ${activos().length>=175?'disabled title="El club ya tiene 175 socios"':''}>Nuevo socio</button></div>
     <input id="fBus" placeholder="Buscar por nombre, número, email, DNI o hueco" style="margin:12px 0" value="${esc(filtro)}">
     <div class="tablewrap"><table><thead><tr><th data-o="numero">Nº</th><th data-o="nombre">Nombre</th><th>Huecos</th><th>Teléfono</th><th>Cuota ${anio}</th></tr></thead><tbody>
-    ${lista.map(s=>`<tr class="click" onclick="ficha(${s.id})"><td><span class="num">${s.numero??''}</span></td><td><span class="pname">${avatar(s)}<span>${esc(s.nombre)}${s.estado==='baja'?' <span class="tag bad">baja</span>':''}</span></span></td><td>${esc(huecosTxt(s.id))||'<span class="muted">sin hueco</span>'}</td><td>${esc(s.telefono)}</td><td>${s.estado==='activo'?estadoTag(cuotaAnual(s.id,anio)):''}</td></tr>`).join('')}
+    ${lista.map(s=>s.libre?`<tr class="click" onclick="ficha(null,${s.numero})"><td><span class="num">${s.numero}</span></td><td><span class="tag ok">Número disponible</span></td><td></td><td></td><td></td></tr>`:`<tr class="click" onclick="ficha(${s.id})"><td><span class="num">${s.numero??''}</span></td><td><span class="pname">${avatar(s)}<span>${esc(s.nombre)}${s.estado==='baja'?' <span class="tag bad">baja</span>':''}</span></span></td><td>${esc(huecosTxt(s.id))||'<span class="muted">sin hueco</span>'}</td><td>${esc(s.telefono)}</td><td>${s.estado==='activo'?estadoTag(cuotaAnual(s.id,anio)):''}</td></tr>`).join('')}
     </tbody></table></div></div>`;
   $('#fVer').value=ver; $('#fVer').onchange=e=>{ver=e.target.value;vSocios();};
   const b=$('#fBus'); b.oninput=e=>{filtro=e.target.value; vSocios(); const n=$('#fBus'); n.focus(); n.setSelectionRange(n.value.length,n.value.length);};
@@ -877,8 +880,8 @@ function vSocios(){
 
 const CAMPOS=[['numero','Nº socio','number'],['nombre','Nombre'],['dni','DNI / NIE'],['telefono','Teléfono'],['email','Email','email'],['talla_licra','Talla licra'],['licencia_federativa','Licencia federativa'],['direccion','Dirección'],['empadronamiento','Lugar de empadronamiento'],['fecha_nacimiento','Fecha de nacimiento','date'],['fecha_alta','Fecha de alta','date']];
 function libresNumeros(){ const usados=new Set(activos().map(s=>s.numero)); return Array.from({length:175},(_,i)=>i+1).filter(n=>!usados.has(n)); }
-function ficha(id){
-  const s = id ? S.socio[id] : {estado:'activo',tipo:'numerario',numero:libresNumeros()[0],fecha_alta:hoy()};
+function ficha(id,num){
+  const s = id ? S.socio[id] : {estado:'activo',tipo:'numerario',numero:num??libresNumeros()[0],fecha_alta:hoy()};
   const hs = id?huecosDe(id):[], cs=id?S.cuotas.filter(c=>c.socio_id===id).sort((a,b)=>b.anio-a.anio):[], ps=id?S.pagos.filter(p=>p.socio_id===id):[];
   const hist = id&&S.historial?S.historial.filter(h=>h.socio_id===id):[];
   $('#dlgT').textContent = id ? `Socio ${s.numero ?? ''} · ${s.nombre}` : 'Nuevo socio';
